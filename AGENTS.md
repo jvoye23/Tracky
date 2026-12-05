@@ -206,8 +206,9 @@ decision gets a new ADR that supersedes the old one.
 
 ### Git and pull requests
 
-- Branches are named `<issue#>-<Description>`, for example `57-openspec-setup`. Ask for the issue
-  number if you don't have it.
+- Branches are named `<issue#>-<Description>`, for example `261-Removing-outdated-PRISM-framework`.
+  Ask for the issue number if you don't have it. Work that has no issue, such as tooling or repo
+  setup, uses the description alone, for example `openspec-setup`.
 - **No PR exceeds 400 net added lines** (tests count, generated files don't). Plan larger work as a
   stack of PRs before writing code. See the `stacked-pr-slicer` skill.
 - Commits follow Conventional Commits (see the `git-commit` skill).
