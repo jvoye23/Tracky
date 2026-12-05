@@ -26,3 +26,8 @@ iosApp/Configuration/Local.xcconfig
 
 /androidApp/google-services.json
 /iosApp/iosApp/GoogleService-Info.plist
+
+# Local clone of the PL Coding skills repo and the symlinks into it
+/.claude/pl-coding-skills/
+/.claude/skills
+/.claude/agents
