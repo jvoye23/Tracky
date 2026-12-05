@@ -1,0 +1,1230 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tracky · iOS 26 SwiftUI Design (Liquid Glass)</title>
+<style>
+/* ───────────────────────── Tokens ─────────────────────────
+   iOS system colors + Tracky tint. Every value maps 1:1 to a SwiftUI
+   semantic color (see README.md → "Color mapping").                       */
+:root{
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro", system-ui, "Helvetica Neue", sans-serif;
+  --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, monospace;
+}
+html[data-theme="light"]{
+  --bg:#F2F2F7;            /* systemGroupedBackground */
+  --bg2:#FFFFFF;           /* secondarySystemGroupedBackground */
+  --bg3:#F2F2F7;           /* tertiarySystemGroupedBackground */
+  --plain:#FFFFFF;         /* systemBackground */
+  --label:#000000;
+  --label2:rgba(60,60,67,.60);
+  --label3:rgba(60,60,67,.30);
+  --sep:rgba(60,60,67,.18);
+  --fill:rgba(120,120,128,.20);
+  --fill2:rgba(120,120,128,.16);
+  --fill3:rgba(118,118,128,.12);
+  --tint:#475D92;          /* Tracky primary (light) */
+  --on-tint:#FFFFFF;
+  --tint-soft:rgba(71,93,146,.12);
+  --auth-bg:linear-gradient(160deg,#E6ECF7 0%,#C7D3EC 55%,#AFBFE2 100%); /* brand #5F7BB0→#2F4578, lightened */
+  --red:#FF3B30; --green:#34C759; --orange:#FF9500; --yellow:#FFCC00; --indigo:#5856D6; --gray:#8E8E93; --blue:#007AFF; --pink:#FF2D55; --teal:#30B0C7;
+  --glass:rgba(255,255,255,.60);
+  --glass-hi:rgba(255,255,255,.95);
+  --glass-rim:rgba(0,0,0,.06);
+  --glass-shadow:rgba(0,0,0,.12);
+  --thick:rgba(246,246,248,.95);   /* alert / menu material */
+  --scrim:rgba(0,0,0,.20);
+  --page:#E9E9EE;
+  --page-ink:#1C1C1E;
+  --frame:#1C1C1E;
+}
+html[data-theme="dark"]{
+  --bg:#000000;
+  --bg2:#1C1C1E;
+  --bg3:#2C2C2E;
+  --plain:#000000;
+  --label:#FFFFFF;
+  --label2:rgba(235,235,245,.60);
+  --label3:rgba(235,235,245,.30);
+  --sep:rgba(84,84,88,.60);
+  --fill:rgba(120,120,128,.36);
+  --fill2:rgba(120,120,128,.32);
+  --fill3:rgba(118,118,128,.24);
+  --tint:#B0C6FF;          /* Tracky primary (dark) */
+  --on-tint:#152E60;
+  --tint-soft:rgba(176,198,255,.16);
+  --auth-bg:linear-gradient(160deg,#2A3A5F 0%,#1A2644 55%,#0F1730 100%); /* brand #5F7BB0→#2F4578, deepened */
+  --red:#FF453A; --green:#30D158; --orange:#FF9F0A; --yellow:#FFD60A; --indigo:#5E5CE6; --gray:#8E8E93; --blue:#0A84FF; --pink:#FF375F; --teal:#40C8E0;
+  --glass:rgba(40,40,44,.55);
+  --glass-hi:rgba(255,255,255,.22);
+  --glass-rim:rgba(255,255,255,.08);
+  --glass-shadow:rgba(0,0,0,.50);
+  --thick:rgba(37,37,40,.95);
+  --scrim:rgba(0,0,0,.48);
+  --page:#0E0E10;
+  --page-ink:#F2F2F7;
+  --frame:#2A2A2D;
+}
+
+/* ───────────────────────── Page chrome (not part of the app) ───────────────────────── */
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--font);background:var(--page);color:var(--page-ink);-webkit-font-smoothing:antialiased;transition:background .3s}
+.page-head{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:20px;padding:14px 28px;background:color-mix(in srgb,var(--page) 78%,transparent);backdrop-filter:blur(20px) saturate(180%);-webkit-backdrop-filter:blur(20px) saturate(180%);border-bottom:.5px solid var(--sep)}
+.page-head h1{font-size:17px;font-weight:700;letter-spacing:-.2px;white-space:nowrap}
+.page-head h1 small{font-weight:500;color:var(--label2);margin-left:6px}
+.jump{display:flex;gap:6px;overflow-x:auto;flex:1;scrollbar-width:none}
+.jump a{font-size:13px;font-weight:600;color:var(--page-ink);text-decoration:none;padding:6px 12px;border-radius:99px;background:var(--fill3);white-space:nowrap}
+.jump a:hover{background:var(--fill)}
+.ctrls{display:flex;gap:10px;align-items:center}
+.pseg{display:flex;background:var(--fill3);border-radius:99px;padding:2px}
+.pseg button{font:600 13px var(--font);border:0;background:none;color:var(--page-ink);padding:6px 14px;border-radius:99px;cursor:pointer;display:flex;gap:6px;align-items:center}
+.pseg button.on{background:var(--bg2);box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.pseg svg{width:15px;height:15px}
+main{padding:28px 28px 80px}
+.intro{max-width:980px;margin:0 0 36px;font-size:15px;line-height:1.5;color:var(--label2)}
+.intro b{color:var(--page-ink)}
+section.gsec{margin-bottom:64px;scroll-margin-top:80px}
+section.gsec>h2{font-size:28px;font-weight:700;letter-spacing:-.4px;margin-bottom:4px}
+section.gsec>p{color:var(--label2);font-size:15px;margin-bottom:26px;max-width:900px;line-height:1.45}
+.shots{display:flex;flex-wrap:wrap;gap:40px 36px;align-items:flex-start}
+figure.shot{display:flex;flex-direction:column;gap:12px;width:min-content}
+figure.shot figcaption{font-size:13px;line-height:1.45;color:var(--label2);max-width:393px}
+figure.shot figcaption>b{display:block;color:var(--page-ink);font-size:15px;margin-bottom:2px}
+figure.shot figcaption code{font-family:var(--mono);font-size:11.5px;background:var(--fill3);color:var(--page-ink);padding:1px 5px;border-radius:5px}
+.tag{display:inline-block;font:700 10px var(--font);letter-spacing:.4px;text-transform:uppercase;padding:2px 7px;border-radius:99px;background:var(--orange);color:#000;margin-left:6px;vertical-align:2px}
+
+/* ───────────────────────── Device frames ───────────────────────── */
+.phone{width:393px;height:852px;border-radius:62px;padding:0;background:var(--frame);box-shadow:0 0 0 11px var(--frame),0 0 0 12.5px #5a5a5e,0 30px 60px -10px rgba(0,0,0,.35);margin:13px}
+.screen{position:relative;width:393px;height:852px;border-radius:55px;overflow:hidden;background:var(--bg);color:var(--label);font-family:var(--font);isolation:isolate}
+.screen.plainbg{background:var(--plain)}
+.sb{position:absolute;top:0;left:0;right:0;height:54px;display:flex;justify-content:space-between;align-items:center;padding:6px 34px 0 52px;z-index:40;font-weight:600;font-size:17px;letter-spacing:-.3px;pointer-events:none}
+.sb .r{display:flex;gap:6px;align-items:center}
+.sb svg{height:13px}
+.sb.light{color:#fff}
+.island{position:absolute;top:11px;left:50%;transform:translateX(-50%);width:126px;height:37px;border-radius:20px;background:#000;z-index:45}
+.homeind{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);width:139px;height:5px;border-radius:3px;background:var(--label);z-index:60;opacity:.92}
+.homeind.light{background:#fff}
+.scroll{position:absolute;inset:0;padding-top:106px;overflow:hidden}
+
+.edge{position:absolute;top:0;left:0;right:0;height:118px;z-index:20;pointer-events:none;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);mask-image:linear-gradient(#000 55%,transparent);-webkit-mask-image:linear-gradient(#000 55%,transparent);background:linear-gradient(var(--bg) 0%,color-mix(in srgb,var(--bg) 60%,transparent) 50%,transparent)}
+.edge.b{top:auto;bottom:0;height:130px;mask-image:linear-gradient(transparent,#000 50%);-webkit-mask-image:linear-gradient(transparent,#000 50%);background:linear-gradient(transparent,color-mix(in srgb,var(--bg) 55%,transparent))}
+
+/* ───────────────────────── Liquid Glass ───────────────────────── */
+.glass{background:var(--glass);backdrop-filter:blur(14px) saturate(190%);-webkit-backdrop-filter:blur(14px) saturate(190%);box-shadow:inset 0 .75px 0 var(--glass-hi),inset 0 0 0 .5px var(--glass-rim),0 6px 22px -4px var(--glass-shadow)}
+.gprom{background:linear-gradient(180deg,color-mix(in srgb,var(--tint) 88%,#fff) 0%,var(--tint) 60%);color:var(--on-tint);box-shadow:inset 0 .75px 0 rgba(255,255,255,.45),0 6px 18px -4px color-mix(in srgb,var(--tint) 60%,transparent)}
+.nav{position:absolute;top:54px;left:0;right:0;height:52px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;z-index:30}
+.nav .t{position:absolute;left:50%;transform:translateX(-50%);text-align:center;font-size:17px;font-weight:600;letter-spacing:-.4px;white-space:nowrap;line-height:1.15}
+.nav .t small{display:block;font-size:12px;font-weight:500;color:var(--label2);letter-spacing:0}
+.gb{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:var(--label);flex:none}
+.gb svg{width:20px;height:20px}
+.gcap{height:44px;border-radius:22px;display:flex;align-items:center;padding:0 4px;color:var(--label)}
+.gcap>span{min-width:40px;height:44px;display:grid;place-items:center;padding:0 6px;font-size:17px;font-weight:500}
+.gcap>span svg{width:20px;height:20px}
+.gtxt{height:44px;border-radius:22px;padding:0 16px;display:flex;align-items:center;font-size:17px;font-weight:500;color:var(--label)}
+.gb.prom,.gtxt.prom{color:var(--on-tint)}
+.lt{font-size:34px;font-weight:700;letter-spacing:.2px;line-height:41px;padding:0 20px 8px}
+.lt-sub{font-size:15px;color:var(--label2);padding:0 20px 14px;margin-top:-6px}
+
+/* Tab bar (iOS 26 floating) */
+.tabbar{position:absolute;left:21px;right:21px;bottom:25px;height:62px;display:flex;gap:10px;z-index:35}
+.tabs{flex:1;border-radius:31px;display:flex;padding:4px}
+.tab{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;border-radius:27px;font-size:10px;font-weight:600;color:var(--label);letter-spacing:.1px}
+.tab svg{width:25px;height:25px}
+.tab.on{color:var(--tint);background:var(--fill3)}
+.tabsearch{width:62px;height:62px;border-radius:50%;display:grid;place-items:center;color:var(--label)}
+.tabsearch svg{width:24px;height:24px}
+.btoolbar{position:absolute;left:16px;right:16px;bottom:30px;display:flex;justify-content:space-between;align-items:center;z-index:35;gap:10px}
+
+/* Buttons */
+.bp{height:52px;border-radius:26px;display:flex;align-items:center;justify-content:center;gap:8px;font-size:17px;font-weight:600;letter-spacing:-.3px}
+.bp svg{width:20px;height:20px}
+.bglass{color:var(--label)}
+.bplain{color:var(--tint);font-size:17px;font-weight:500;text-align:center}
+.bapple{background:var(--label);color:var(--plain);}
+.bapple svg{fill:currentColor}
+.bwhite{background:var(--bg2);color:var(--label);box-shadow:inset 0 0 0 .5px var(--sep)}
+
+/* Lists */
+.sec{margin:0 16px 22px}
+.sech{font-size:13px;color:var(--label2);text-transform:uppercase;letter-spacing:.1px;padding:0 16px 7px}
+.sech.big{font-size:20px;font-weight:700;color:var(--label);text-transform:none;letter-spacing:.2px;padding:0 4px 10px;display:flex;justify-content:space-between;align-items:baseline}
+.sech.big a{font-size:15px;font-weight:500;color:var(--tint)}
+.secf{font-size:13px;color:var(--label2);padding:7px 16px 0;line-height:1.35}
+.secf.err{color:var(--red)}
+.grp{background:var(--bg2);border-radius:20px;overflow:hidden}
+.row{min-height:52px;display:flex;align-items:center;gap:14px;padding:10px 16px;position:relative;font-size:17px;letter-spacing:-.4px}
+.row+.row::before{content:"";position:absolute;top:0;right:0;left:var(--inset,16px);height:.5px;background:var(--sep)}
+.row.ic{--inset:60px}
+.row .f{flex:1;min-width:0}
+.row .f .s{font-size:15px;color:var(--label2);letter-spacing:-.2px;margin-top:1px}
+.row .d{color:var(--label2)}
+.row .chev{width:13px;height:13px;color:var(--label3);flex:none;stroke-width:3}
+.row .ph{color:var(--label3)}
+.row.red{color:var(--red)}
+.row.tintc{color:var(--tint)}
+.sq{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;color:#fff;flex:none}
+.sq svg{width:18px;height:18px}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums;letter-spacing:-.3px}
+.tog{width:64px;height:28px;border-radius:14px;background:var(--green);position:relative;flex:none}
+.tog::after{content:"";position:absolute;right:2px;top:2px;width:38px;height:24px;border-radius:12px;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.18)}
+.tog.off{background:var(--fill)}
+.tog.off::after{right:auto;left:2px}
+.seg{display:flex;background:var(--fill3);border-radius:18px;padding:2px;height:36px;margin:0 16px}
+.seg span{flex:1;display:grid;place-items:center;font-size:14px;font-weight:500;border-radius:16px}
+.seg span.on{background:var(--plain);box-shadow:0 2px 8px rgba(0,0,0,.10);font-weight:600}
+html[data-theme="dark"] .seg span.on{background:#636366}
+.circ{width:24px;height:24px;border-radius:50%;border:1.6px solid var(--label3);flex:none;display:grid;place-items:center}
+.circ.on{background:var(--tint);border-color:var(--tint);color:var(--on-tint)}
+.circ.on svg{width:14px;height:14px;stroke-width:3}
+
+/* Cards */
+.card{background:var(--bg2);border-radius:18px;padding:16px;margin:0 16px 14px}
+.caps{font-size:12px;font-weight:600;letter-spacing:.4px;text-transform:uppercase;color:var(--label2)}
+
+/* Project card (accent) */
+.pcard{border-radius:20px;padding:18px 18px 16px;margin:0 16px 14px;position:relative;box-shadow:0 10px 24px -14px rgba(0,0,0,.45)}
+.pcard .h{display:flex;align-items:center;gap:8px}
+.pcard .h b{flex:1;font-size:22px;font-weight:700;letter-spacing:-.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pcard .h svg{width:16px;height:16px;opacity:.75}
+.pcard .ds{font-size:15px;line-height:1.3;opacity:.72;margin-top:3px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;letter-spacing:-.2px}
+.pcard .tm{font-family:var(--mono);font-size:36px;font-weight:600;text-align:center;padding:16px 0 14px;letter-spacing:-.5px;font-variant-numeric:tabular-nums}
+.pcard .ft{display:flex;justify-content:space-between;font-size:13px}
+.pcard .ft i{display:block;font-style:normal;font-size:11px;font-weight:600;letter-spacing:.5px;text-transform:uppercase;opacity:.62;margin-bottom:1px}
+.pcard .ft div:last-child{text-align:right}
+.badge{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:700;padding:4px 10px;border-radius:99px;background:rgba(255,255,255,.28);letter-spacing:.2px}
+.badge.dk{background:rgba(0,0,0,.12)}
+.badge .dot{width:7px;height:7px;border-radius:50%;background:currentColor;animation:pulse 1.6s infinite}
+@keyframes pulse{50%{opacity:.3}}
+.selring{position:absolute;inset:-3px;border-radius:23px;border:3px solid var(--tint);pointer-events:none}
+
+/* Task card */
+.tcard{background:var(--bg2);border-radius:18px;margin:0 16px 12px;overflow:hidden}
+.trow{display:flex;align-items:center;gap:11px;padding:13px 14px}
+.trow+.trow{border-top:.5px solid var(--sep)}
+.pbox{width:40px;height:40px;border-radius:13px;display:grid;place-items:center;flex:none}
+.pbox svg{width:17px;height:17px}
+.pbox.sm{width:32px;height:32px;border-radius:10px}
+.pbox.sm svg{width:13px;height:13px}
+.tnum{font-family:var(--mono);font-size:13px;color:var(--label2);flex:none}
+.ttl{flex:1;font-size:17px;font-weight:600;letter-spacing:-.4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ttl.sub{font-weight:500;font-size:16px}
+.ttl.done{text-decoration:line-through;color:var(--label2)}
+.tdur{font-family:var(--mono);font-size:16px;font-weight:600;font-variant-numeric:tabular-nums}
+.tdur.sub{font-weight:500;color:var(--label2);font-size:15px}
+.prog{display:flex;align-items:center;gap:10px;padding:0 14px 12px}
+.prog .bar{flex:1;height:5px;border-radius:3px;background:var(--fill3);overflow:hidden}
+.prog .bar i{display:block;height:100%;border-radius:3px}
+.prog .lb{font-family:var(--mono);font-size:12px;font-weight:600;color:var(--label2)}
+.prog svg{width:14px;height:14px;color:var(--label2);stroke-width:2.6}
+
+/* Sheets / alerts / menus */
+.scrim{position:absolute;inset:0;background:var(--scrim);z-index:70}
+.sheet{position:absolute;left:0;right:0;bottom:0;top:62px;border-radius:38px 38px 0 0;background:var(--bg);z-index:80;overflow:hidden}
+.sheet.float{left:8px;right:8px;bottom:8px;top:auto;border-radius:44px}
+.sheet.glass{background:var(--thick);backdrop-filter:blur(30px) saturate(180%);-webkit-backdrop-filter:blur(30px) saturate(180%)}
+.grab{width:36px;height:5px;border-radius:3px;background:var(--label3);margin:6px auto 0}
+.snav{display:flex;align-items:center;justify-content:space-between;padding:12px 16px 8px;position:relative;height:66px}
+.snav .t{position:absolute;left:50%;transform:translateX(-50%);font-size:17px;font-weight:600;letter-spacing:-.4px}
+.alert{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:300px;border-radius:34px;background:var(--thick);backdrop-filter:blur(30px) saturate(180%);-webkit-backdrop-filter:blur(30px) saturate(180%);z-index:90;padding:22px 18px 18px;text-align:center;box-shadow:0 20px 50px -10px rgba(0,0,0,.35)}
+.alert h3{font-size:17px;font-weight:600;letter-spacing:-.4px;margin-bottom:6px;line-height:1.25}
+.alert p{font-size:14px;line-height:1.35;color:var(--label);opacity:.85;margin-bottom:18px;letter-spacing:-.1px}
+.abtns{display:flex;gap:10px}
+.abtns.v{flex-direction:column}
+.abtns.v div{flex:none;min-height:48px}
+.abtns div{flex:1;height:48px;border-radius:24px;display:grid;place-items:center;font-size:17px;font-weight:600;background:var(--fill2);letter-spacing:-.4px}
+.abtns .red{color:var(--red)}
+.abtns .pr{background:var(--tint);color:var(--on-tint)}
+.menu{position:absolute;z-index:90;width:262px;border-radius:24px;padding:6px 0;background:var(--thick);backdrop-filter:blur(30px) saturate(180%);-webkit-backdrop-filter:blur(30px) saturate(180%);box-shadow:0 18px 50px -8px rgba(0,0,0,.35)}
+.mi{display:flex;align-items:center;gap:12px;height:44px;padding:0 18px 0 14px;font-size:17px;letter-spacing:-.4px}
+.mi .ck{width:18px;color:var(--label);display:grid;place-items:center}
+.mi .ck svg{width:16px;height:16px;stroke-width:2.6}
+.mi>span:not(.ck){flex:1}
+.mi>svg{width:19px;height:19px}
+.mi.red{color:var(--red)}
+.mh{font-size:13px;color:var(--label2);padding:6px 18px 4px 44px}
+.msep{height:8px;background:var(--fill3);margin:6px 0}
+
+/* Heatmap calendar */
+.cal{display:grid;grid-template-columns:repeat(7,1fr);row-gap:8px;justify-items:center;margin-top:8px}
+.cal .wd{font-size:13px;font-weight:600;color:var(--label3)}
+.cal .dy{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-family:var(--mono);font-size:15px;font-weight:600;position:relative}
+.cal .dy.l0{color:var(--label3)}
+.cal .dy.sel{box-shadow:0 0 0 2.5px var(--label)}
+.cal .dy.today{box-shadow:inset 0 0 0 2px var(--tint)}
+
+/* Bars */
+.bars{display:flex;align-items:flex-end;gap:8px;height:96px;margin-top:14px}
+.bars div{flex:1;display:flex;flex-direction:column;align-items:center;gap:5px;height:100%;justify-content:flex-end}
+.bars i{width:100%;border-radius:7px 7px 4px 4px;display:block}
+.bars span{font-size:10px;color:var(--label2);font-family:var(--mono)}
+
+/* Feature list (Welcome / Paywall) */
+.feat{display:flex;gap:16px;align-items:flex-start;padding:0 32px;margin-bottom:20px}
+.feat{align-items:center}
+.feat .fi{width:44px;height:44px;border-radius:50%;flex:none;display:grid;place-items:center}
+.feat .fi svg{width:23px;height:23px}
+.feat b{display:block;font-size:15px;font-weight:600;letter-spacing:-.2px;margin-bottom:1px}
+.feat span{font-size:15px;color:var(--label2);line-height:1.3;letter-spacing:-.2px}
+
+/* iPad */
+.ipad-wrap{width:calc(1180px * .8 + 28px);height:calc(820px * .8 + 28px)}
+.ipad{width:1180px;height:820px;border-radius:30px;transform:scale(.8);transform-origin:0 0;box-shadow:0 0 0 14px var(--frame),0 0 0 15.5px #5a5a5e,0 40px 80px -20px rgba(0,0,0,.35);margin:14px;position:relative;overflow:hidden;background:var(--bg);color:var(--label);font-family:var(--font)}
+.ipad .sb{height:28px;padding:0 26px;font-size:14px}
+.ipad .homeind{width:180px}
+.ipad.port{width:820px;height:1180px}
+.ipad-wrap.port{width:calc(820px * .8 + 28px);height:calc(1180px * .8 + 28px)}
+.authbg{position:absolute;inset:0;background:var(--auth-bg)}
+.authwrap{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:84px 0 44px}
+.authcard{width:540px;max-height:100%;background:var(--bg);border-radius:34px;box-shadow:0 0 0 .5px rgba(255,255,255,.08),0 30px 80px -24px rgba(15,23,48,.45);padding:30px 8px 28px;position:relative;overflow:hidden;display:flex;flex-direction:column}
+.authcard .authscroll{flex:1;min-height:0;overflow:hidden;position:relative}
+.authcard .authcta{padding:14px 16px 0;border-top:.5px solid var(--sep);margin-top:10px}
+.authtb{position:absolute;top:40px;left:20px;right:20px;display:flex;justify-content:space-between;z-index:30}
+.side{position:absolute;top:12px;bottom:12px;left:12px;width:300px;border-radius:28px;padding:44px 10px 10px;z-index:30}
+.side .st{font-size:30px;font-weight:700;padding:6px 12px 14px}
+.side .si{display:flex;align-items:center;gap:12px;height:44px;padding:0 12px;border-radius:14px;font-size:17px;letter-spacing:-.4px}
+.side .si svg{width:22px;height:22px;color:var(--tint)}
+.side .si.on{background:var(--tint);color:var(--on-tint)}
+.side .si.on svg{color:var(--on-tint)}
+.side .si .n{margin-left:auto;color:var(--label2);font-size:15px}
+.side .si.on .n{color:var(--on-tint);opacity:.8}
+.side .sh{font-size:13px;font-weight:600;color:var(--label2);padding:14px 12px 6px}
+
+svg.i{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+svg.i.fill{fill:currentColor;stroke:none}
+/* ── Four layouts per screen ── */
+.shots{flex-direction:column;flex-wrap:nowrap}
+figure.shot.multi{width:100%}
+figure.shot.multi figcaption{max-width:760px}
+.lays{display:flex;gap:30px;align-items:flex-start;overflow-x:auto;padding:4px 2px 10px}
+.lay{flex:none;display:flex;flex-direction:column;gap:10px}
+.lay>.lbl{font-size:12px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:var(--label2);padding-left:14px}
+.lay>.lnote{font-size:12px;line-height:1.4;color:var(--label2);padding-left:14px;max-width:360px}
+.na{border:1.5px dashed color-mix(in srgb,var(--label2) 45%,transparent);border-radius:30px;display:grid;place-items:center;text-align:center;color:var(--label2);font-size:14px;line-height:1.45;padding:28px;margin:13px}
+/* iPhone landscape */
+.phone.land,.screen.land{width:852px;height:393px}
+.land .sb{display:none}
+.land .island{left:14px;top:50%;transform:translateY(-50%);width:37px;height:126px}
+.land .homeind{width:210px;bottom:6px}
+.land .scroll{left:0;right:0;padding-left:59px;padding-right:59px;padding-top:60px !important}
+.land .scroll:has(> .phead:first-child){padding-top:0 !important}
+.land .phead{margin-left:-59px;margin-right:-59px;padding-left:59px !important;padding-right:59px !important;padding-top:60px !important}
+.land .nav{top:4px;left:59px;right:59px}
+.land .edge{height:66px}
+.land .edge.b{height:80px}
+.land .tabbar{left:50%;right:auto;width:560px;transform:translateX(-50%);bottom:12px}
+.land .btoolbar{left:75px;right:75px;bottom:14px}
+.land .sheet{left:59px !important;right:59px !important;top:8px !important;bottom:0 !important;height:auto !important}
+.land .sheet.float{bottom:8px !important;top:8px !important}
+.land .menu{max-height:360px;overflow:hidden}
+.land .alert{max-height:365px;overflow:hidden}
+/* iPad hosting */
+.pane{position:absolute;top:0;overflow:hidden;background:var(--bg);color:var(--label)}
+.pane.plainbg{background:var(--plain)}
+.pane.col{border-left:.5px solid var(--sep)}
+.pane .tabbar,.pane .edge.b{display:none}
+.pane.wide .scroll{left:0;right:0;padding-left:80px;padding-right:80px}
+.pane.wide .phead{margin-left:-80px;margin-right:-80px;padding-left:80px !important;padding-right:80px !important}
+.pane.card{border-radius:34px;box-shadow:0 0 0 .5px rgba(255,255,255,.08),0 30px 80px -24px rgba(15,23,48,.45)}
+.pane.clear{background:transparent}
+.fsheet{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:540px;height:640px;border-radius:38px;overflow:hidden;z-index:80;box-shadow:0 30px 90px -20px rgba(0,0,0,.45)}
+.fsheet.pop{left:auto;right:22px;top:92px;transform:none;width:390px;height:440px;border-radius:30px}
+.fsheet .sheet{inset:0 !important;top:0 !important;height:auto !important;border-radius:0 !important}
+.fsheet .grab{display:none}
+.fsheet.float{height:520px}
+.ipad>.scrim{z-index:70}
+</style>
+</head>
+<body>
+<header class="page-head">
+  <h1>Tracky<small>iOS 26 · SwiftUI · Liquid Glass</small></h1>
+  <nav class="jump" id="jump"></nav>
+  <div class="ctrls">
+    <div class="pseg" id="themeSeg">
+      <button data-t="light" class="on"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>Light</button>
+      <button data-t="dark"><svg class="i" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>Dark</button>
+    </div>
+    <div class="pseg" id="zoomSeg">
+      <button data-z=".6">60%</button><button data-z=".8" class="on">80%</button><button data-z="1">100%</button>
+    </div>
+  </div>
+</header>
+<main id="main">
+  <p class="intro"><b>Native iOS design for Tracky.</b> Every screen is drawn from stock SwiftUI on iOS 26: <code>TabView</code> with a floating Liquid Glass tab bar, glass toolbar buttons, <code>.sheet</code>, <code>.alert</code>, <code>Menu</code>, <code>.contextMenu</code>, <code>List(.insetGrouped)</code>, <code>.searchable</code>, <code>ContentUnavailableView</code>, <code>SubscriptionStoreView</code> and ActivityKit. The Android drawer becomes a tab bar: <b>Projects · Archive · Trash · Settings</b> plus a trailing <b>Search</b> tab. Tracky Pro and About live in Settings. Colors are iOS system colors with the Tracky tint and each project's accent color. Use the switch at the top right for Light / Dark. The caption under each frame names the SwiftUI APIs to use, and <code>README.md</code> has the full mapping.</p>
+  <div id="sections"></div>
+</main>
+
+<script>
+/* ═══════════════════════ Icons (SF Symbols stand-ins) ═══════════════════════ */
+const IC = {
+  chevL:'<path d="M15 4.5 7.5 12 15 19.5"/>',
+  chevR:'<path d="m9 4.5 7.5 7.5L9 19.5"/>',
+  chevD:'<path d="m5 9 7 7 7-7"/>',
+  chevU:'<path d="m5 15 7-7 7 7"/>',
+  plus:'<path d="M12 4.5v15M4.5 12h15"/>',
+  search:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/>',
+  ellipsis:'<g fill="currentColor" stroke="none"><circle cx="5.5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="18.5" cy="12" r="1.9"/></g>',
+  sort:'<path d="M7.5 4v16M3.5 16l4 4 4-4M16.5 20V4M12.5 8l4-4 4 4"/>',
+  folder:'<path d="M2.8 7.2c0-1.1.9-2 2-2h4.4l2.2 2.3h7.8c1.1 0 2 .9 2 2V17c0 1.1-.9 2-2 2H4.8c-1.1 0-2-.9-2-2z"/>',
+  folderF:'<path fill="currentColor" stroke="none" d="M2.8 7.2c0-1.1.9-2 2-2h4.4l2.2 2.3h7.8c1.1 0 2 .9 2 2V17c0 1.1-.9 2-2 2H4.8c-1.1 0-2-.9-2-2z"/>',
+  archive:'<rect x="2.8" y="4" width="18.4" height="5" rx="1.4"/><path d="M4.5 9v9c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V9M10 13h4"/>',
+  archiveF:'<g fill="currentColor" stroke="none"><rect x="2.5" y="3.5" width="19" height="5.5" rx="1.5"/><path d="M4.2 10.2h15.6V18c0 1.3-1 2.3-2.3 2.3h-11c-1.3 0-2.3-1-2.3-2.3zm5.8 2.3a.9.9 0 0 0 0 1.8h4a.9.9 0 0 0 0-1.8z"/></g>',
+  bell:'<path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.6 2H4.4z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>',
+  bellF:'<g fill="currentColor" stroke="none"><path d="M12 3a6.3 6.3 0 0 0-6.3 6.3v5.9L3.9 17.6c-.5.6 0 1.4.7 1.4h14.8c.7 0 1.2-.8.7-1.4l-1.8-2.4V9.3A6.3 6.3 0 0 0 12 3z"/><path d="M9.6 20.2h4.8a2.4 2.4 0 0 1-4.8 0z"/></g>',
+  gear:'<circle cx="12" cy="12" r="3.2"/><path d="M12 2.5l1.7 2.4 2.8-.8.5 2.9 2.7 1.1-1 2.7 1.8 2.3-2.3 1.7.3 2.9-2.9.2-1.3 2.6-2.6-1.3-2.6 1.3-1.3-2.6-2.9-.2.3-2.9-2.3-1.7 1.8-2.3-1-2.7 2.7-1.1.5-2.9 2.8.8z"/>',
+  gearF:'<path fill="currentColor" stroke="none" fill-rule="evenodd" d="M12 2.2l1.9 2.5 3-.8.5 3.1 2.9 1.2-1.1 2.9 1.9 2.4-2.4 1.9.3 3.1-3.1.2-1.4 2.8-2.8-1.4-2.8 1.4-1.4-2.8-3.1-.2.3-3.1L2.3 13.6l1.9-2.4-1.1-2.9 2.9-1.2.5-3.1 3 .8zM12 8.6a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8z"/>',
+  play:'<path fill="currentColor" stroke="none" d="M7.5 4.8c0-.9 1-1.4 1.7-1l11 6.9c.7.4.7 1.4 0 1.8l-11 6.9c-.7.5-1.7 0-1.7-.9z"/>',
+  pause:'<g fill="currentColor" stroke="none"><rect x="5.5" y="4" width="4.6" height="16" rx="1.3"/><rect x="13.9" y="4" width="4.6" height="16" rx="1.3"/></g>',
+  stop:'<rect fill="currentColor" stroke="none" x="5" y="5" width="14" height="14" rx="3"/>',
+  check:'<path d="m5 12.5 4.5 4.5L19.5 7"/>',
+  xmark:'<path d="M6 6l12 12M18 6 6 18"/>',
+  trash:'<path d="M3.8 6.3h16.4M9.2 6.3V4.6c0-.6.5-1.1 1.1-1.1h3.4c.6 0 1.1.5 1.1 1.1v1.7M5.8 6.3l.9 13.1c.1 1 .9 1.8 1.9 1.8h6.8c1 0 1.8-.8 1.9-1.8l.9-13.1M10 10v7.3M14 10v7.3"/>',
+  trashF:'<path fill="currentColor" stroke="none" fill-rule="evenodd" d="M10.3 2.7h3.4c1 0 1.9.8 1.9 1.9v.9h4.6a.8.8 0 0 1 0 1.6H3.8a.8.8 0 0 1 0-1.6h4.6v-.9c0-1.1.9-1.9 1.9-1.9zm0 1.6a.3.3 0 0 0-.3.3v.9h4v-.9a.3.3 0 0 0-.3-.3zM5.4 8.6h13.2l-.8 10.9c-.1 1.4-1.2 2.4-2.6 2.4H8.8c-1.4 0-2.5-1-2.6-2.4zM10 10.4a.8.8 0 0 0-.8.8v6.2a.8.8 0 0 0 1.6 0v-6.2a.8.8 0 0 0-.8-.8zm4 0a.8.8 0 0 0-.8.8v6.2a.8.8 0 0 0 1.6 0v-6.2a.8.8 0 0 0-.8-.8z"/>',
+  pin:'<path d="M9 3.5h6M10 3.5v5.2L6.5 12.5v2h11v-2L14 8.7V3.5M12 14.5V21"/>',
+  pinF:'<g fill="currentColor" stroke="none"><path d="M8.5 2.8h7a.9.9 0 0 1 0 1.8h-.6v4.1l3.3 3.5c.2.2.3.5.3.8v1.6c0 .5-.4.9-.9.9H6.4a.9.9 0 0 1-.9-.9V13c0-.3.1-.6.3-.8l3.3-3.5V4.6h-.6a.9.9 0 0 1 0-1.8z"/><rect x="11.1" y="15" width="1.8" height="6.5" rx=".9"/></g>',
+  share:'<path d="M12 3.5v11M8 7.3l4-3.8 4 3.8M8 10H6.3c-.9 0-1.6.7-1.6 1.6v7.3c0 .9.7 1.6 1.6 1.6h11.4c.9 0 1.6-.7 1.6-1.6v-7.3c0-.9-.7-1.6-1.6-1.6H16"/>',
+  calendar:'<rect x="3.2" y="4.8" width="17.6" height="15.4" rx="3"/><path d="M3.2 9.8h17.6M8 3v3.6M16 3v3.6"/>',
+  crown:'<path d="M3.5 8 8 12l4-7 4 7 4.5-4-2 11h-13z"/>',
+  crownF:'<path fill="currentColor" stroke="none" d="M12 3.5c.4 0 .7.2.9.5l3.4 6 3.6-3.2c.6-.6 1.7 0 1.5.9l-2 10.4c-.1.5-.5.9-1 .9H5.6c-.5 0-.9-.4-1-.9L2.6 7.7c-.2-.9.9-1.5 1.5-.9l3.6 3.2 3.4-6c.2-.3.5-.5.9-.5zM6 19.6h12a1 1 0 0 1 0 2H6a1 1 0 0 1 0-2z"/>',
+  person:'<circle cx="12" cy="12" r="9.3"/><circle cx="12" cy="9.8" r="3.2"/><path d="M6.4 18.4a6.6 6.6 0 0 1 11.2 0"/>',
+  envelope:'<rect x="2.8" y="5" width="18.4" height="14" rx="2.6"/><path d="m3.6 6.8 8.4 6.4 8.4-6.4"/>',
+  lock:'<rect x="5" y="10.5" width="14" height="10" rx="2.6"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/>',
+  timer:'<circle cx="12" cy="13.5" r="7.5"/><path d="M12 13.5V9.5M9.5 3h5M18.2 6.3l1.4-1.4"/>',
+  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5.2l3.3 2"/>',
+  restore:'<path d="M9 14.5 4 9.5l5-5M4 9.5h10.5a6 6 0 0 1 0 12H11"/>',
+  pencil:'<path d="M4 20l1.1-4.3L16.2 4.6a2 2 0 0 1 2.9 0l.3.3a2 2 0 0 1 0 2.9L8.3 18.9z"/><path d="m14.5 6.3 3.2 3.2"/>',
+  drag:'<path d="M4 8h16M4 12h16M4 16h16"/>',
+  sparkles:'<path d="M10 3.5l1.6 4.4 4.4 1.6-4.4 1.6L10 15.5l-1.6-4.4L4 9.5l4.4-1.6zM18 14l.8 2.2 2.2.8-2.2.8L18 20l-.8-2.2-2.2-.8 2.2-.8z"/>',
+  cloud:'<path d="M7 18.5h10.5a4.2 4.2 0 0 0 .6-8.4A6.2 6.2 0 0 0 6.2 11.5 3.5 3.5 0 0 0 7 18.5z"/>',
+  devices:'<rect x="2" y="5" width="13.5" height="9.5" rx="1.6"/><path d="M1 17.5h15.5"/><rect x="17.5" y="8.5" width="5" height="11" rx="1.3"/>',
+  infinity:'<path d="M7 9.2a2.8 2.8 0 1 0 0 5.6c2 0 3.4-2.8 5-2.8s3 2.8 5 2.8a2.8 2.8 0 1 0 0-5.6c-2 0-3.4 2.8-5 2.8S9 9.2 7 9.2z"/>',
+  list:'<path d="M9 6.5h11M9 12h11M9 17.5h11"/><g fill="currentColor" stroke="none"><circle cx="4.5" cy="6.5" r="1.4"/><circle cx="4.5" cy="12" r="1.4"/><circle cx="4.5" cy="17.5" r="1.4"/></g>',
+  chart:'<path d="M5 20v-7M10 20V6M15 20v-9M20 20V9"/>',
+  doc:'<path d="M6 2.8h8l4.5 4.5V21H6z"/><path d="M14 2.8v4.5h4.5M9 12.5h6.5M9 16.5h6.5"/>',
+  info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><circle cx="12" cy="7.6" r=".6" fill="currentColor"/>',
+  hand:'<path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V11M11 10V4a1.5 1.5 0 0 1 3 0v6M14 10.5V5.5a1.5 1.5 0 0 1 3 0v8c0 4-2.7 7-6.5 7-2.4 0-4-1.2-5.3-3.2L3.4 14.6a1.5 1.5 0 0 1 2.5-1.6L8 15.5"/>',
+  star:'<path d="m12 3.5 2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.8l-5.2 2.8 1-5.8-4.3-4.1 5.9-.8z"/>',
+  bubble:'<path d="M4 5.5h16v11H9l-5 3.5z"/>',
+  moon:'<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>',
+  sun:'<circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2"/>',
+  eye:'<path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  eyeSlash:'<path d="M3 3l18 18M10.6 5.6A10 10 0 0 1 12 5.5C18.4 5.5 22 12 22 12a17 17 0 0 1-3 3.6M6.4 6.5C3.6 8.3 2 12 2 12s3.6 6.5 10 6.5c1.6 0 3-.4 4.3-1"/>',
+  key:'<circle cx="8" cy="15" r="4.5"/><path d="m11.2 11.8 8.3-8.3M16.5 6.5l2.5 2.5M14 9l2 2"/>',
+  arrowUR:'<path d="M7 17 17 7M9 7h8v8"/>',
+  photo:'<rect x="3" y="4.5" width="18" height="15" rx="2.5"/><circle cx="8.5" cy="9.5" r="1.8"/><path d="m3.5 17 5-5 4 4 3-3 5 5"/>',
+  copy:'<rect x="8" y="8" width="12" height="12" rx="2.4"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
+  dl:'<path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/>',
+  iphone:'<rect x="6.5" y="2.5" width="11" height="19" rx="2.6"/><path d="M10.5 18.5h3"/>',
+  reorder:'<path d="M8 20V5M4.5 8.5 8 5l3.5 3.5M16 4v15M12.5 15.5 16 19l3.5-3.5"/>',
+  tree:'<rect x="3" y="3.5" width="6" height="5" rx="1.2"/><rect x="15" y="9.5" width="6" height="5" rx="1.2"/><rect x="15" y="16" width="6" height="5" rx="1.2"/><path d="M6 8.5v10h9M6 12h9"/>',
+  spark:'<path d="m3.5 17.5 5-5.5 4 3 7.5-8"/><path d="M16 4.5l.6 1.5 1.5.6-1.5.6-.6 1.5-.6-1.5-1.5-.6 1.5-.6zM6 4l.5 1.2 1.2.5-1.2.5L6 7.4l-.5-1.2-1.2-.5 1.2-.5z" fill="currentColor"/>',
+  grid:'<rect x="4" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.6"/>',
+  palette:'<path d="M12 3a9 9 0 1 0 0 18c1.2 0 1.8-.8 1.8-1.7 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-1 .8-1.7 1.7-1.7h2.1A4.4 4.4 0 0 0 21 10.8C21 6.5 17 3 12 3z"/><circle cx="7.5" cy="11" r="1.2" fill="currentColor"/><circle cx="10" cy="7" r="1.2" fill="currentColor"/><circle cx="15" cy="7.2" r="1.2" fill="currentColor"/>',
+  sidebar:'<rect x="3" y="4.5" width="18" height="15" rx="3"/><path d="M9.5 4.5v15"/>',
+  wifi:'<path fill="currentColor" stroke="none" d="M8 9.6a6.3 6.3 0 0 1 4.6 2l1.1-1.1A7.8 7.8 0 0 0 8 8a7.8 7.8 0 0 0-5.7 2.5l1.1 1.1A6.3 6.3 0 0 1 8 9.6z"/>',
+  apple:'<path fill="currentColor" stroke="none" d="M16.4 12.7c0-2.3 1.9-3.4 2-3.5-1.1-1.6-2.8-1.8-3.3-1.8-1.4-.1-2.8.8-3.5.8s-1.8-.8-3-.8c-1.5 0-3 .9-3.8 2.3-1.6 2.8-.4 6.9 1.2 9.2.8 1.1 1.7 2.3 2.9 2.3 1.1 0 1.6-.7 3-.7s1.8.7 3 .7c1.2 0 2-1.1 2.8-2.2.9-1.3 1.2-2.5 1.3-2.6-.1 0-2.5-.9-2.6-3.7zM14.1 6c.6-.8 1.1-1.8.9-2.9-.9 0-2 .6-2.7 1.4-.6.7-1.1 1.8-1 2.8 1.1.1 2.1-.5 2.8-1.3z"/>',
+  google:'<g stroke="none"><path fill="#4285F4" d="M22.5 12.2c0-.8-.1-1.4-.2-2H12v3.8h5.9c-.1 1-.8 2.4-2.2 3.4l3.4 2.6c2-1.9 3.4-4.6 3.4-7.8z"/><path fill="#34A853" d="M12 23c2.9 0 5.4-1 7.1-2.6l-3.4-2.6c-.9.6-2.1 1-3.7 1-2.8 0-5.2-1.9-6.1-4.4l-3.5 2.7C4.2 20.5 7.8 23 12 23z"/><path fill="#FBBC05" d="M5.9 14.4c-.2-.7-.4-1.4-.4-2.2s.1-1.5.4-2.2L2.4 7.3C1.7 8.8 1.2 10.4 1.2 12.2s.4 3.4 1.2 4.9z"/><path fill="#EA4335" d="M12 5.4c2 0 3.4.9 4.2 1.6l3-2.9C17.4 2.4 14.9 1.3 12 1.3 7.8 1.3 4.2 3.8 2.4 7.3l3.5 2.7C6.8 7.4 9.2 5.4 12 5.4z"/></g>',
+};
+const I = (n, cls='', extra='') => `<svg class="i ${cls}" viewBox="0 0 24 24" ${extra}>${IC[n]||''}</svg>`;
+
+/* ═══════════════════════ Sample data ═══════════════════════ */
+const P = {
+  web:{t:'Website Redesign',c:'#F39B19',fg:'#1A1C1E',d:'Complete redesign of the company website with updated branding, modern UX patterns and improved performance.',tot:'04:32:10',start:'Jan 10, 2026',last:'Today',run:true,pin:true},
+  app:{t:'Mobile App v2',c:'#3E8E8A',fg:'#FFFFFF',d:'Second major version of the Tracky mobile application featuring improved performance and a new feature set.',tot:'12:04:55',start:'Nov 15, 2025',last:'Yesterday',pin:true},
+  api:{t:'Backend API Overhaul',c:'#7B61FF',fg:'#FFFFFF',d:'REST API development for new platform microservices including auth, payments and notifications.',tot:'08:17:30',start:'Dec 1, 2025',last:'Nov 18, 2026'},
+  mkt:{t:'Q2 Marketing Campaign',c:'#4CAF50',fg:'#FFFFFF',d:'Social media strategy, content creation and ad campaign for the Q2 product launch.',tot:'02:15:00',start:'Feb 1, 2026',last:'Feb 28, 2026',done:true},
+};
+const ARCH = [
+  {t:'Brand Guidelines',c:'#607D8B',fg:'#FFFFFF',d:'Logo usage, typography and color rules for all channels.',tot:'06:40:12',s:'Archived Oct 2, 2026 · 6 tasks',ftl:[['Archived','Oct 2, 2026'],['Tasks','6']]},
+  {t:'Client Portal MVP',c:'#3F51B5',fg:'#FFFFFF',d:'First release of the self-service portal for clients.',tot:'31:05:47',s:'Archived Aug 14, 2026 · 12 tasks',ftl:[['Archived','Aug 14, 2026'],['Tasks','12']]},
+  {t:'Photo Shoot Spring',c:'#FFC107',fg:'#1A1C1E',d:'Planning, shoot and retouching for the spring campaign.',tot:'03:12:00',s:'Archived Apr 30, 2026 · 3 tasks',ftl:[['Archived','Apr 30, 2026'],['Tasks','3']]},
+];
+const TRASH = [
+  {t:'Conference Talk',c:'#2196F3',fg:'#FFFFFF',d:'Talk on offline-first sync for the autumn conference.',tot:'05:44:10',s:'29 days left',left:29,ftl:[['Deleted','Oct 27, 2026'],['Removed in','29 days']]},
+  {t:'Podcast Pilot',c:'#9C27B0',fg:'#FFFFFF',d:'Recording and editing the first two episodes.',tot:'01:58:33',s:'17 days left',left:17,ftl:[['Deleted','Oct 15, 2026'],['Removed in','17 days']]},
+  {t:'Old Landing Page',c:'#4CAF50',fg:'#FFFFFF',d:'Previous marketing landing page, replaced by the redesign.',tot:'00:47:02',s:'3 days left',left:3,ftl:[['Deleted','Sep 29, 2026'],['Removed in','3 days']]},
+];
+const scrolled=(off,html)=>`<div class="scroll" style="padding-top:0;top:${off}px;bottom:auto;height:${852-off}px;overflow:visible">${html}</div><div class="edge"></div>`;
+const soft = (hex,a) => { const n=parseInt(hex.slice(1),16); return `rgba(${n>>16},${(n>>8)&255},${n&255},${a})`; };
+
+/* ═══════════════════════ Building blocks ═══════════════════════ */
+const STATUS_ICONS = `<span class="r"><svg viewBox="0 0 18 12"><g fill="currentColor"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5.5" width="3" height="6.5" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></g></svg><svg viewBox="0 0 16 12"><path fill="currentColor" d="M8 2.4c2.3 0 4.4.9 6 2.4l1.2-1.2A10.2 10.2 0 0 0 8 .7 10.2 10.2 0 0 0 .8 3.6L2 4.8a8.5 8.5 0 0 1 6-2.4zm0 3.4c1.4 0 2.6.5 3.6 1.4l1.2-1.2A6.8 6.8 0 0 0 8 4.1 6.8 6.8 0 0 0 3.2 6l1.2 1.2c1-.9 2.2-1.4 3.6-1.4zm0 3.4c.5 0 1 .2 1.3.5L8 11 6.7 9.7c.3-.3.8-.5 1.3-.5z"/></svg><svg viewBox="0 0 27 13"><rect x=".5" y=".5" width="23" height="12" rx="3.8" fill="none" stroke="currentColor" opacity=".4"/><rect x="2" y="2" width="20" height="9" rx="2.5" fill="currentColor"/><path d="M25 4.5v4a2 2 0 0 0 0-4z" fill="currentColor" opacity=".45"/></svg></span>`;
+let LAST_PHONE=null;
+function phone(inner, o={}) {
+  const html = phoneFrame(inner, o, false); LAST_PHONE = {inner, o, html}; return html;
+}
+function phoneFrame(inner, o={}, land) {
+  return `<div class="phone ${land?'land':''}"><div class="screen ${land?'land':''} ${o.plain?'plainbg':''}" ${o.style?`style="${o.style}"`:''}>
+    <div class="sb ${o.light?'light':''}"><span>9:41</span>${STATUS_ICONS}</div><div class="island"></div>
+    ${inner}<div class="homeind ${o.light?'light':''}"></div></div></div>`;
+}
+const gb = (icon, cls='') => `<span class="gb glass ${cls}">${I(icon)}</span>`;
+const gbp = (icon) => `<span class="gb gprom prom">${I(icon,'', 'style="stroke-width:2.6"')}</span>`;
+const gcap = (...icons) => `<span class="gcap glass">${icons.map(x=>`<span>${IC[x]?I(x):x}</span>`).join('')}</span>`;
+const gtxt = (t, prom) => `<span class="gtxt ${prom?'gprom prom':'glass'}">${t}</span>`;
+function nav(left='', right='', title='', sub='') {
+  return `<div class="nav"><div style="display:flex;gap:8px">${left}</div>${title?`<div class="t">${title}${sub?`<small>${sub}</small>`:''}</div>`:''}<div style="display:flex;gap:8px">${right}</div></div>`;
+}
+function tabbar(active='projects') {
+  const tabs=[['projects','folder','Projects'],['archive','archive','Archive'],['trash','trash','Trash'],['settings','gear','Settings']];
+  return `<div class="edge b"></div><div class="tabbar"><div class="tabs glass">${tabs.map(([k,ic,l])=>`<div class="tab ${k===active?'on':''}">${I(k===active?ic+'F':ic)}${l}</div>`).join('')}</div><div class="tabsearch glass">${I('search','', 'style="stroke-width:2.4"')}</div></div>`;
+}
+function projectCard(p, o={}) {
+  const badge = o.badge!==undefined ? o.badge : p.run ? `<span class="badge ${p.fg==='#FFFFFF'?'':'dk'}"><span class="dot"></span>Active</span>` : p.done ? `<span class="badge ${p.fg==='#FFFFFF'?'':'dk'}">${I('check','', 'style="width:12px;height:12px;stroke-width:3;opacity:1"')}Done</span>` : '';
+  const sel = o.edit ? `<span class="circ ${o.sel?'on':''}" style="${o.sel?'':`border-color:${soft(p.fg==='#FFFFFF'?'#FFFFFF':'#000000',.5)}`}">${o.sel?I('check'):''}</span>` : '';
+  return `<div class="pcard" style="background:${p.c};color:${p.fg};${o.style||''}">${o.sel?'<div class="selring"></div>':''}
+    <div class="h">${sel}<b>${p.t}</b>${p.pin&&!o.edit?I('pinF'):''}${badge}</div>
+    ${o.compact?'':`<div class="ds">${p.d}</div>`}
+    <div class="tm">${p.tot}</div>
+    <div class="ft">${(p.ftl||[['Start date',p.start],['Last active',p.last]]).map(([l,v])=>`<div><i>${l}</i>${v}</div>`).join('')}</div></div>`;
+}
+function playBox(color, state, small) { // state: run | idle | off
+  const st = state==='run' ? `background:${color};color:#fff` : state==='idle' ? `background:${soft(color,.16)};color:${color}` : `background:var(--fill3);color:var(--label3)`;
+  return `<span class="pbox ${small?'sm':''}" style="${st}">${I(state==='run'?'pause':'play')}</span>`;
+}
+function taskCard(t, color) {
+  const subs = t.subs||[];
+  const doneSubs = subs.filter(s=>s.done).length;
+  return `<div class="tcard"><div class="trow">${playBox(color, t.run?'run':t.done?'off':'idle')}<span class="tnum">${t.n}</span><span class="ttl ${t.done?'done':''}">${t.t}</span><span class="tdur" ${t.run?`style="color:${color}"`:''}>${t.dur}</span><span class="circ ${t.done?'on':''}">${t.done?I('check'):''}</span></div>
+  ${subs.length?`<div class="prog"><div class="bar"><i style="width:${doneSubs/subs.length*100}%;background:${color}"></i></div><span class="lb">${doneSubs}/${subs.length} DONE</span>${I(t.open?'chevU':'chevD')}</div>`:''}
+  ${t.open?subs.map(s=>`<div class="trow" style="padding-left:22px">${playBox(color, s.run?'run':s.done?'off':'idle', true)}<span class="tnum">${s.n}</span><span class="ttl sub ${s.done?'done':''}">${s.t}</span><span class="tdur sub">${s.dur}</span><span class="circ ${s.done?'on':''}">${s.done?I('check'):''}</span></div>`).join('')+`<div class="trow" style="padding-left:22px;color:var(--tint);font-size:16px;font-weight:500;gap:10px">${I('plus','', 'style="width:18px;height:18px;stroke-width:2.4"')}Add Subtask</div>`:''}</div>`;
+}
+const WEB_TASKS = [
+  {n:'01',t:'Discovery & Research',dur:'01:30:00',done:true},
+  {n:'02',t:'Wireframing',dur:'02:00:00',done:true},
+  {n:'03',t:'Testing Tasks',dur:'00:12:30',run:true,open:true,subs:[{n:'3.1',t:'Auth endpoints',dur:'01:42',run:true},{n:'3.2',t:'Rate limits',dur:'00:48',done:true}]},
+  {n:'04',t:'Developer Handoff',dur:'00:02:10'},
+];
+function heroCard(label, time, color, extra='') {
+  return `<div class="card" style="padding:18px 18px 16px"><div class="caps">${label}</div>
+    <div class="mono" style="font-size:44px;font-weight:600;color:${color};margin:6px 0 12px;letter-spacing:-1px">${time}</div>${extra}</div>`;
+}
+function metaRow(items) {
+  return `<div style="display:flex;gap:0;border-top:.5px solid var(--sep);padding-top:12px">${items.map(([l,v],i)=>`<div style="flex:1;${i?'border-left:.5px solid var(--sep);padding-left:12px':''}"><div style="font-size:12px;color:var(--label2)">${l}</div><div style="font-size:15px;font-weight:600;margin-top:2px;letter-spacing:-.2px">${v}</div></div>`).join('')}</div>`;
+}
+function perDayCard(color) {
+  const v=[.42,.7,.18,1,.55,.3,.82,.46,.62,.36], d=['01','02','04','05','07','08','09','11','12','15'];
+  return `<div class="card"><div style="display:flex;justify-content:space-between;align-items:baseline"><b style="font-size:17px;letter-spacing:-.4px">Duration per day</b><span class="mono" style="font-size:14px;color:var(--label2)">20:08 total</span></div>
+  <div style="font-size:13px;color:var(--label2);margin-top:2px">Last 10 active days · busiest Sep 05</div>
+  <div class="bars">${v.map((x,i)=>`<div><i style="height:${x*72}px;background:${x===1?color:soft(color,.38)}"></i><span>${d[i]}</span></div>`).join('')}</div></div>`;
+}
+function scrimUnder(html){ return `<div style="position:absolute;inset:0;filter:saturate(.9)">${html}</div>`; }
+const field = (label, value, ph, extra='') => `<div class="row"><span style="width:110px;flex:none">${label}</span><span class="f ${value?'':'ph'}">${value||ph}</span>${extra}</div>`;
+const tf = (value, ph, extra='') => `<div class="row"><span class="f ${value?'':'ph'}">${value||ph}</span>${extra}</div>`;
+
+/* ═══════════════════════ Screens ═══════════════════════ */
+const S = []; // {group, title, note, html, ipad}
+function add(group, title, note, html, opts={}) { const lp = LAST_PHONE && LAST_PHONE.html===html ? LAST_PHONE : null; S.push({group,title,note,html,inner:lp?.inner,po:lp?.o||{},...opts}); }
+const LAYOUT = {}; // title -> {pl, ip, il, plNote, ipNote, ilNote, na:{pl,ip,il}}
+function setLayout(title, key, note, html){ const L = LAYOUT[title] = LAYOUT[title]||{}; L[key]=html; if(note) L[key+'Note']=note; }
+function setNA(title, key, why){ const L = LAYOUT[title] = LAYOUT[title]||{}; (L.na=L.na||{})[key]=why; }
+
+/* ─────────── ONBOARDING ─────────── */
+/* Tracky app icon, converted 1:1 from composeResources/drawable/tracky_icon.xml (the Android Wordmark icon). */
+const TRACKY_ICON = `<defs><linearGradient id="trkG" gradientUnits="userSpaceOnUse" x1="297" y1="51.2" x2="727" y2="972.8"><stop offset="0" stop-color="#5F7BB0"/><stop offset="1" stop-color="#2F4578"/></linearGradient></defs><path d="M512,512m-512,0a512,512 0,1 1,1024 0a512,512 0,1 1,-1024 0" fill="url(#trkG)"/><path d="M428.5,228.1L662.3,228.1A66.8,66.8 0,0 1,729.1 294.9L729.1,478.6A66.8,66.8 0,0 1,662.3 545.4L428.5,545.4A66.8,66.8 0,0 1,361.7 478.6L361.7,294.9A66.8,66.8 0,0 1,428.5 228.1z" fill="#FAF8FF" fill-opacity="0.42"/><path d="M294.9,345L562.1,345A66.8,66.8 0,0 1,628.9 411.8L628.9,628.9A66.8,66.8 0,0 1,562.1 695.7L294.9,695.7A66.8,66.8 0,0 1,228.1 628.9L228.1,411.8A66.8,66.8 0,0 1,294.9 345z" fill="#FAF8FF"/><path d="M311.6,428.5L336.7,428.5A16.7,16.7 0,0 1,353.4 445.2L353.4,470.3A16.7,16.7 0,0 1,336.7 487L311.6,487A16.7,16.7 0,0 1,294.9 470.3L294.9,445.2A16.7,16.7 0,0 1,311.6 428.5z" fill="#2F4578"/><path d="M305.8,457.7l10.9,11.7l22.5,-25" fill="none" stroke="#FAF8FF" stroke-width="13.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M403.5,445.2L545.4,445.2A16.7,16.7 0,0 1,562.1 461.9L562.1,461.9A16.7,16.7 0,0 1,545.4 478.6L403.5,478.6A16.7,16.7 0,0 1,386.8 461.9L386.8,461.9A16.7,16.7 0,0 1,403.5 445.2z" fill="#2F4578" fill-opacity="0.22"/><path d="M311.6,520.3L336.7,520.3A16.7,16.7 0,0 1,353.4 537L353.4,562.1A16.7,16.7 0,0 1,336.7 578.8L311.6,578.8A16.7,16.7 0,0 1,294.9 562.1L294.9,537A16.7,16.7 0,0 1,311.6 520.3z" fill="none" stroke="#2F4578" stroke-width="16.7"/><path d="M403.5,537L587.1,537A16.7,16.7 0,0 1,603.8 553.7L603.8,553.7A16.7,16.7 0,0 1,587.1 570.4L403.5,570.4A16.7,16.7 0,0 1,386.8 553.7L386.8,553.7A16.7,16.7 0,0 1,403.5 537z" fill="#2F4578" fill-opacity="0.35"/><path d="M311.6,612.2L336.7,612.2A16.7,16.7 0,0 1,353.4 628.9L353.4,653.9A16.7,16.7 0,0 1,336.7 670.6L311.6,670.6A16.7,16.7 0,0 1,294.9 653.9L294.9,628.9A16.7,16.7 0,0 1,311.6 612.2z" fill="none" stroke="#2F4578" stroke-width="16.7"/><path d="M403.5,628.9L520.3,628.9A16.7,16.7 0,0 1,537 645.6L537,645.6A16.7,16.7 0,0 1,520.3 662.3L403.5,662.3A16.7,16.7 0,0 1,386.8 645.6L386.8,645.6A16.7,16.7 0,0 1,403.5 628.9z" fill="#2F4578" fill-opacity="0.35"/><path d="M687.3,704m-133.6,0a133.6,133.6 0,1 1,267.2 0a133.6,133.6 0,1 1,-267.2 0" fill="#2F4578" stroke="#FAF8FF" stroke-width="33.4"/><path d="M662.3,436.9L712.4,436.9A25,25 0,0 1,737.4 461.9L737.4,478.6A25,25 0,0 1,712.4 503.7L662.3,503.7A25,25 0,0 1,637.2 478.6L637.2,461.9A25,25 0,0 1,662.3 436.9z" fill="#FAF8FF"/><path d="M679,487L695.7,487A16.7,16.7 0,0 1,712.4 503.7L712.4,545.4A16.7,16.7 0,0 1,695.7 562.1L679,562.1A16.7,16.7 0,0 1,662.3 545.4L662.3,503.7A16.7,16.7 0,0 1,679 487z" fill="#FAF8FF"/><path d="M792.9,609.6L820.2,590.4A16.7,16.7 121.8,0 1,843.5 594.5L853.1,608.2A16.7,16.7 121.8,0 1,849 631.5L821.6,650.6A16.7,16.7 100,0 1,798.3 646.5L788.8,632.9A16.7,16.7 92.5,0 1,792.9 609.6z" fill="#FAF8FF"/><path d="M687.3,704l0,-83.5" fill="#000000" stroke="#FAF8FF" stroke-width="26.7" stroke-linecap="round"/><path d="M687.3,704l58.4,25" fill="#000000" stroke="#FAF8FF" stroke-width="26.7" stroke-linecap="round"/><path d="M687.3,704m-18.4,0a18.4,18.4 0,1 1,36.7 0a18.4,18.4 0,1 1,-36.7 0" fill="#FAF8FF"/>`;
+const appIcon = (size=96) => `<svg viewBox="0 0 1024 1024" style="width:${size}px;height:${size}px;display:block;margin:0 auto;filter:drop-shadow(0 10px 18px rgba(47,69,120,.35))">${TRACKY_ICON}</svg>`;
+
+/* Feature rows reuse Android's FeatureAccentColors, cycled in list order (same in light & dark). */
+const FA=['#2196F3','#4CAF50','#FF9800','#9C27B0','#E91E63','#009688','#FFC107','#3F51B5'];
+const featRows=(list,mb=12)=>list.map(([ic,t,d],i)=>`<div class="feat" style="margin:0 16px ${mb}px;padding:14px 16px;gap:14px;border-radius:16px;background:var(--bg2);border:1.5px solid ${FA[i%8]}"><div class="fi" style="background:${soft(FA[i%8],.18)};color:${FA[i%8]}">${I(ic)}</div><div><b>${t}</b><span>${d}</span></div></div>`).join('');
+
+add('onboarding','Welcome',
+ `Plain <code>ScrollView</code> laid out like Apple's "What's New" sheet: features as <code>Label</code> cards with a 1.5 pt colored border (<code>.overlay(RoundedRectangle(cornerRadius: 22).stroke(accent, lineWidth: 1.5))</code>) whose SF Symbols sit in tinted circles, using Android's <code>FeatureAccentColors</code> (blue, green, orange, purple, pink, teal, amber, indigo, in list order and the same in both modes), and the CTA in <code>.safeAreaInset(edge: .bottom)</code> as <code>Button</code> + <code>.buttonStyle(.glassProminent)</code> + <code>.controlSize(.extraLarge)</code>.`,
+ phone(`<div class="scroll" style="padding-top:84px">
+   ${appIcon(84)}
+   <div style="font-size:34px;font-weight:700;text-align:center;line-height:1.12;letter-spacing:.1px;padding:22px 34px 10px">Track every minute that matters</div>
+   <div style="font-size:17px;text-align:center;color:var(--label2);padding:0 40px 30px;line-height:1.35">Projects, tasks and timers, all on your device, free.</div>
+   ${featRows([['iphone','Offline data storage','Tracky runs on its own and keeps all your data on this device.'],
+      ['folder','Up to 5 projects','Create up to five independent projects to track your time.'],
+      ['list','Tasks for every project','Create unlimited tasks for each of your projects.'],
+      ['timer','Tracking in the background','Your timers keep running even when the app is closed.'],
+      ['reorder','Reorder your projects','Put your projects in the order you want.'],
+      ['calendar','Calendar view','See your tracked time laid out day by day.'],
+      ['spark','Detailed stats','See detailed stats of your tracked tasks.']])}
+ </div>
+ <div class="edge b" style="height:220px"></div>
+ <div style="position:absolute;left:24px;right:24px;bottom:34px;z-index:36;text-align:center"><div class="bp gprom">Get started</div><div style="font-size:15px;color:var(--label2);margin-top:14px">Already have an account? <span style="color:var(--tint);font-weight:600">Log in</span></div></div>`, {plain:true}));
+
+add('onboarding','Notifications pre-prompt',
+ `Shown before the system prompt so it isn't wasted. The hero is an SF Symbol <code>bell.badge.fill</code> with <code>.symbolEffect(.bounce)</code>. "Allow" calls <code>UNUserNotificationCenter.requestAuthorization</code>, and "Not now" is a <code>.buttonStyle(.borderless)</code> button.`,
+ phone(`<div class="scroll" style="padding-top:200px;text-align:center">
+   <div style="width:120px;height:120px;border-radius:60px;margin:0 auto 34px;background:var(--tint-soft);display:grid;place-items:center;color:var(--tint)">${I('bellF','', 'style="width:60px;height:60px"')}</div>
+   <div style="font-size:30px;font-weight:700;padding:0 30px 12px;letter-spacing:.1px">Stay up to date</div>
+   <div style="font-size:17px;color:var(--label2);padding:0 40px;line-height:1.38">Allow notifications so Tracky can keep you posted on your timer and what's new.</div>
+ </div>
+ <div style="position:absolute;left:24px;right:24px;bottom:44px;z-index:36;display:flex;flex-direction:column;gap:14px"><div class="bp gprom">Allow notifications</div><div class="bplain">Not now</div></div>`, {plain:true}));
+
+function paywall(inApp, off=0){
+ return phone(`${nav(gb('xmark'),'', off?'Tracky Pro':'')}${off?'<div class="edge" style="z-index:25"></div>':''}<div class="scroll" style="padding-top:62px;${off?`top:${off}px;bottom:auto;height:${852-off}px;overflow:visible`:''}">
+   <div style="height:46px"></div>
+   <div style="text-align:center">${appIcon(72)}</div>
+   <div style="font-size:28px;font-weight:700;text-align:center;padding:16px 30px 4px;line-height:1.15">Get more with<br><span style="color:var(--tint)">Tracky Pro</span></div>
+   <div style="font-size:16px;color:var(--label2);text-align:center;margin-bottom:18px">Everything in the free version, plus:</div>
+   <div style="margin:8px 16px 0;display:flex;flex-direction:column;gap:10px">
+     ${[['Yearly','€29.99 / year','Billed once a year. Cancel anytime.',true,'Recommended'],['Monthly','€3.99 / month','Billed every month. Cancel anytime.'],['Lifetime','€59.99','Pay once, keep Pro forever.']].map(([t,p,d,on,b])=>`<div style="background:var(--bg2);border-radius:16px;padding:13px 16px;display:flex;gap:12px;align-items:center;${on?'box-shadow:inset 0 0 0 2.5px var(--tint)':''}"><span class="circ ${on?'on':''}">${on?I('check'):''}</span><div style="flex:1"><div style="font-size:17px;font-weight:600;letter-spacing:-.4px">${t} ${b?`<span style="font-size:11px;font-weight:700;background:var(--tint);color:var(--on-tint);padding:2px 8px;border-radius:99px;vertical-align:2px;margin-left:4px">${b.toUpperCase()}</span>`:''}</div><div style="font-size:13px;color:var(--label2)">${d}</div></div><b style="font-size:15px;letter-spacing:-.2px">${p}</b></div>`).join('')}
+   </div>
+   <div class="bplain" style="font-size:15px;margin:14px 0 22px">Already subscribed? Restore Purchases</div>
+   <div class="sech big" style="padding:0 20px 14px">More features with Tracky Pro</div>
+   ${featRows([['cloud','Cloud sync','Sync all your project data with the cloud server in real time.'],
+      ['devices','Tracking across devices','Sync your timers on up to 3 devices in real time.'],
+      ['infinity','Unlimited projects','Create as many projects as you need.'],
+      ['tree','Subtasks','Create unlimited subtasks for your project tasks.'],
+      ['archive','Archive projects','Move the projects you no longer use to the archive.'],
+      ['share','Export your projects','Export and share your project statistics as PDF or JSON.'],
+      ['spark','Detailed stats','See detailed stats of your tracked tasks and subtasks.'],
+      ['pin','Pin your projects','Pin your most used projects to the top of your overview.']])}
+ </div>
+ <div class="edge b" style="height:220px"></div>
+ <div style="position:absolute;left:20px;right:20px;bottom:30px;z-index:36;text-align:center">
+   <div class="bp gprom">Subscribe Now</div>
+   ${inApp?'':'<div class="bplain" style="margin-top:12px">Continue with Free</div>'}
+   <div style="font-size:12px;color:var(--label2);margin-top:12px">Terms of Service · Privacy Policy</div>
+ </div>`, {plain:true});
+}
+add('onboarding','Paywall',
+ `A StoreKit <code>SubscriptionStoreView(groupID:)</code> with a custom <code>marketingContent</code> header, <code>.subscriptionStoreControlStyle(.prominentPicker)</code>, <code>.storeButton(.visible, for: .restorePurchases, .policies)</code> and the Lifetime plan as a non-consumable via <code>ProductView</code>. Same order as Android: plans first, then the eight Pro features with their Android accent colors. The close button is a glass <code>ToolbarItem(placement: .cancellationAction)</code>.`,
+ paywall(false));
+
+add('onboarding','Paywall · scrolled',
+ `The same view scrolled down to the eight Pro features. The large header scrolls away and the inline title "Tracky Pro" appears in the glass toolbar. The CTA stays pinned in <code>.safeAreaInset(edge: .bottom)</code>.`,
+ paywall(false, -790));
+
+/* ─────────── AUTH ─────────── */
+add('auth','Log in',
+ `A <code>Form</code> inside a <code>NavigationStack</code>, with <code>SignInWithAppleButton(.signIn)</code> styled <code>.signInWithAppleButtonStyle(colorScheme == .dark ? .white : .black)</code> and a Google button using <code>.buttonStyle(.glass)</code>. Fields use <code>.textContentType(.username / .password)</code> so password AutoFill works.`,
+ phone(`<div class="scroll" style="padding-top:110px">
+   ${nav('', '')}${loginBody()}
+ </div>`));
+function loginBody(){ return `
+   <div class="lt">Welcome back</div><div class="lt-sub">Log in to your account to continue</div>
+   <div style="margin:10px 16px 0;display:flex;flex-direction:column;gap:12px">
+     <div class="bp bapple">${I('apple')}Sign in with Apple</div>
+     <div class="bp glass bglass">${I('google')}Continue with Google</div>
+   </div>
+   <div style="display:flex;align-items:center;gap:10px;margin:26px 32px 14px;font-size:13px;color:var(--label2)"><span style="flex:1;height:.5px;background:var(--sep)"></span>or continue with email<span style="flex:1;height:.5px;background:var(--sep)"></span></div>
+   <div class="sec"><div class="grp">${tf('jane@studio.com','Email')}${tf('••••••••••','Password', `<span style="color:var(--label3)">${I('eyeSlash','', 'style="width:20px;height:20px"')}</span>`)}</div>
+     <div class="secf" style="text-align:right"><span style="color:var(--tint);font-size:15px">Forgot password?</span></div></div>
+   <div style="margin:6px 16px 0"><div class="bp gprom">Log in</div></div>
+   <div style="text-align:center;font-size:15px;color:var(--label2);margin-top:22px">Don't have an account? <span style="color:var(--tint);font-weight:600">Sign up</span></div>
+`; }
+
+const signupBody=()=>`
+   <div class="lt">Create account</div><div class="lt-sub">Start tracking your projects today</div>
+   <div style="margin:10px 16px 0;display:flex;flex-direction:column;gap:12px">
+     <div class="bp bapple">${I('apple')}Continue with Apple</div>
+     <div class="bp glass bglass">${I('google')}Continue with Google</div>
+   </div>
+   <div style="display:flex;align-items:center;gap:10px;margin:26px 32px 14px;font-size:13px;color:var(--label2)"><span style="flex:1;height:.5px;background:var(--sep)"></span>or continue with email<span style="flex:1;height:.5px;background:var(--sep)"></span></div>
+   <div class="sec"><div class="grp">${tf('Jane Appleseed','Full name')}${tf('jane','Username')}</div><div class="secf err">Username must be between 3 and 20 characters.</div></div>
+   <div class="sec"><div class="grp">${tf('jane@studio.com','Email')}${tf('','Password')}${tf('','Confirm password')}</div><div class="secf">Min 8 chars with uppercase, lowercase, digit and special character.</div></div>
+   <div class="sec"><div class="grp"><div class="row"><span class="f" style="font-size:15px;line-height:1.3">I agree to the <span style="color:var(--tint)">Terms of Service</span> and <span style="color:var(--tint)">Privacy Policy</span></span><span class="tog"></span></div></div></div>
+`;
+const signupCta=`<div class="edge b"></div><div class="btoolbar"><div class="bp gprom" style="flex:1;opacity:.55">Create Account</div></div>`;
+add('auth','Create account',
+ `<code>Form</code> sections with inline validation in the section footer, shown in <code>.foregroundStyle(.red)</code>. The terms checkbox becomes a <code>Toggle</code> whose label contains links built from <code>AttributedString</code>. "Create Account" stays disabled until the form is valid. Social sign-up matches Log in: full-width <code>SignInWithAppleButton(.continue)</code> ("Continue with Apple") and a <code>.glass</code> "Continue with Google" button in their own rows, then an "or continue with email" divider. "Create Account" is pinned above the home indicator with <code>.safeAreaInset(edge: .bottom)</code> so it stays reachable while the form scrolls.`,
+ phone(`<div class="scroll">${signupBody()}</div>${nav(gb('chevL'),'')}${signupCta}`));
+
+add('auth','Create account · scrolled',
+ `Scrolled to the end of the form: the large title collapses into the inline title and the terms <code>Toggle</code> sits above the pinned "Create Account" button, which becomes enabled once every field is valid and the terms are accepted.`,
+ phone(`${scrolled(40, signupBody().replace('<div class="lt">','<div class="lt" style="visibility:hidden">').replace('<div class="lt-sub">','<div class="lt-sub" style="visibility:hidden">'))}${nav(gb('chevL'),'','Create account')}${signupCta.replace('opacity:.55','opacity:1')}`));
+add('auth','Account created',
+ `<code>ContentUnavailableView</code> with the symbol <code>envelope.badge.fill</code> (<code>.symbolRenderingMode(.multicolor)</code>), a prominent "Open email app" button that uses <code>openURL(URL(string: "message://"))</code>, and a borderless resend button.`,
+ phone(`<div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 36px;text-align:center">${acMsg()}
+ </div>
+ <div style="position:absolute;left:24px;right:24px;bottom:44px;display:flex;flex-direction:column;gap:12px">${acBtns()}</div>`));
+
+add('auth','Forgot password',
+ `A pushed <code>Form</code>. The primary action sits in a glass <code>ToolbarItem(placement: .confirmationAction)</code> and is repeated as a full-width button for reach. On success it swaps to a "Check your email" <code>ContentUnavailableView</code>.`,
+ phone(`<div class="scroll">
+   ${nav(gb('chevL'),'')}${forgotBody()}
+ </div>`));
+
+add('auth','Set new password',
+ `Opened from the reset link through <code>.onOpenURL</code> / universal link. It uses <code>SecureField</code> with <code>.textContentType(.newPassword)</code>, so iOS offers a strong password, and shows a live requirement checklist in the footer.`,
+ phone(`<div class="scroll">
+   ${nav(gb('xmark'),'')}${setPwBody()}
+ </div>`));
+
+add('auth','Email verified',
+ `The result of the verification deep link. It's a <code>ContentUnavailableView</code> with <code>checkmark.seal.fill</code> in green, animated with <code>.symbolEffect(.bounce, value:)</code>. The failure variant uses <code>xmark.seal.fill</code> in red with "Resend verification email".`,
+ phone(`<div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 36px;text-align:center">${evMsg()}
+ </div>
+ <div style="position:absolute;left:24px;right:24px;bottom:44px"><div class="bp gprom">Log in</div></div>`));
+
+function forgotBody(){ return `
+   <div class="lt">Forgot password?</div>
+   <div class="lt-sub" style="line-height:1.35">Enter your email address and we'll send you a link to reset your password.</div>
+   <div class="sec" style="margin-top:8px"><div class="grp">${tf('jane@studio.com','Email', `<span style="color:var(--label3)">${I('xmark','', 'style="width:16px;height:16px;stroke-width:2.6"')}</span>`)}</div></div>
+   <div style="margin:0 16px"><div class="bp gprom">Send reset link</div></div>
+   <div class="bplain" style="margin-top:20px">Back to log in</div>`; }
+function setPwBody(){ return `
+   <div class="lt">Set new password</div>
+   <div class="sec" style="margin-top:14px"><div class="grp">${tf('••••••••••••','New password')}${tf('••••••••••••','Confirm password')}</div>
+   <div class="secf" style="line-height:1.7">${[['At least 8 characters',1],['Upper- and lowercase letter',1],['A digit',1],['A special character',0]].map(([t,ok])=>`<div style="display:flex;gap:6px;align-items:center;color:${ok?'var(--green)':'var(--label2)'}">${I(ok?'check':'info','', 'style="width:14px;height:14px;stroke-width:2.6"')}${t}</div>`).join('')}</div></div>
+   <div style="margin:0 16px"><div class="bp gprom">Reset password</div></div>`; }
+function acMsg(){ return `
+   <div style="position:relative;color:var(--tint);margin-bottom:24px">${I('envelope','', 'style="width:92px;height:92px;stroke-width:1.4"')}<span style="position:absolute;right:-6px;top:6px;width:34px;height:34px;border-radius:17px;background:var(--green);display:grid;place-items:center;color:#fff;box-shadow:0 0 0 4px var(--bg)">${I('check','', 'style="width:20px;height:20px;stroke-width:3"')}</span></div>
+   <div style="font-size:26px;font-weight:700;margin-bottom:10px">Account Created!</div>
+   <div style="font-size:17px;color:var(--label2);line-height:1.38">A verification email has been sent to <b style="color:var(--label)">jane@studio.com</b>. Please check your inbox.</div>`; }
+function acBtns(){ return `<div class="bp gprom">Open email app</div><div class="bp glass bglass">Resend verification email</div><div class="bplain" style="margin-top:4px">Back to log in</div>`; }
+function evMsg(){ return `
+   <svg viewBox="0 0 24 24" style="width:110px;height:110px;margin-bottom:24px"><path fill="var(--green)" d="M12 1.8l2.4 1.9 3-.4 1.1 2.9 2.9 1.1-.4 3 1.9 2.4-1.9 2.4.4 3-2.9 1.1-1.1 2.9-3-.4L12 22.2l-2.4-1.9-3 .4-1.1-2.9-2.9-1.1.4-3L1.1 12 3 9.6l-.4-3 2.9-1.1 1.1-2.9 3 .4z"/><path d="m8 12.3 2.8 2.8L16.3 9.5" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+   <div style="font-size:26px;font-weight:700;margin-bottom:10px">Email Verified!</div>
+   <div style="font-size:17px;color:var(--label2);line-height:1.38">Your email has been verified successfully. You can now log in.</div>`; }
+/* iPad · authentication: same forms, inside a card centered in the window */
+function ipadAuth(body, o={}){
+  const tb=`<div class="authtb"><div>${o.lead||''}</div><div>${o.trail||''}</div></div>`;
+  const inner = o.center
+    ? `<div style="display:flex;flex-direction:column;align-items:center;text-align:center;padding:20px 32px 4px">${body}</div>${o.cta?`<div style="padding:28px 24px 0;display:flex;flex-direction:column;gap:12px">${o.cta}</div>`:''}`
+    : `<div class="authscroll" ${o.cta&&!o.port?'style="-webkit-mask-image:linear-gradient(#000 85%,transparent);mask-image:linear-gradient(#000 85%,transparent)"':''}>${body}</div>${o.cta?`<div class="authcta">${o.cta}</div>`:''}`;
+  return ipad(`<div class="authbg"></div>${tb}<div class="authwrap"><div class="authcard">${inner}</div></div>`, o.port);
+}
+const AUTH_IPAD=[
+  ['Log in', ()=>loginBody(), {}],
+  ['Create account', ()=>signupBody(), {lead:gb('chevL'), cta:`<div class="bp gprom" style="opacity:.55">Create Account</div>`}],
+  ['Account created', ()=>acMsg(), {center:true, cta:acBtns()}],
+  ['Forgot password', ()=>forgotBody(), {lead:gb('chevL')}],
+  ['Set new password', ()=>setPwBody(), {lead:gb('xmark')}],
+  ['Email verified', ()=>evMsg(), {center:true, cta:`<div class="bp gprom">Log in</div>`}],
+];
+AUTH_IPAD.forEach(([name, body, o])=>{
+  setLayout(name, 'il',
+    `Same form as on iPhone, inside a card (540 pt wide, 34 pt continuous corners, <code>systemGroupedBackground</code>) centered horizontally and vertically in the window: <code>.frame(maxWidth: 540)</code> inside a <code>ZStack</code> / <code>.containerRelativeFrame</code> on <code>horizontalSizeClass == .regular</code>. The window behind it is a brand gradient taken from the app icon (#5F7BB0 → #2F4578): lightened in light mode, deepened to navy in dark mode, defined as an asset-catalog color set with light/dark variants and drawn with <code>LinearGradient</code> under <code>.ignoresSafeArea()</code>. Toolbar buttons stay at the window's top edge.${o.cta&&!o.center?' When the form is taller than the card, it scrolls inside the card and the primary button stays pinned at the card\'s bottom edge.':''}`,
+    ipadAuth(body(), o));
+  setLayout(name, 'ip',
+    `Portrait orientation: the same centered card, with more vertical room around it.`,
+    ipadAuth(body(), {...o, port:true}));
+});
+
+/* ─────────── PROJECTS TAB ─────────── */
+const AVATAR_BG='linear-gradient(160deg,#8EA3D8,#475D92)';
+const gavatar = (ini='JV') => `<span class="gb glass"><span style="width:36px;height:36px;border-radius:50%;background:${AVATAR_BG};color:#fff;display:grid;place-items:center;font-size:15px;font-weight:600;letter-spacing:.2px">${ini}</span></span>`;
+const overviewNav = () => nav(gavatar(), gcap('sort','plus'));
+const overviewBody = (o={}) => `<div class="scroll">
+   <div class="lt">Projects</div>
+   <div class="sech big" style="padding:4px 20px 10px">Pinned</div>
+   ${projectCard(P.web,{edit:o.edit,sel:o.edit})}
+   ${projectCard(P.app,{edit:o.edit,sel:o.all})}
+   <div class="sech big" style="padding:10px 20px 10px">Current projects</div>
+   ${projectCard(P.api,{edit:o.edit,sel:o.edit})}
+   ${projectCard(P.mkt,{edit:o.edit,sel:o.all})}
+ </div><div class="edge"></div>`;
+
+add('projects','Project overview',
+ `Root of the <b>Projects</b> tab: <code>NavigationStack</code> + <code>ScrollView</code> + <code>LazyVStack(pinnedViews:)</code> with "Pinned" and "Current projects" sections and a <code>.navigationTitle("Projects")</code> large title. Cards are custom views filled with the project accent and <code>.clipShape(.rect(cornerRadius: 28, style: .continuous))</code>, and the running timer is a <code>TimelineView(.periodic)</code>. Toolbar: an account button (leading) showing the user's initials ("JV" for Jörg Voyé) in a gradient circle, built with <code>PersonNameComponentsFormatter</code> (<code>.abbreviated</code>) and a <code>ToolbarItemGroup</code> with the sort <code>Menu</code> and add button, which iOS 26 merges into one glass capsule. The tab bar uses <code>.tabBarMinimizeBehavior(.onScrollDown)</code>.`,
+ phone(`${overviewBody()}${overviewNav()}${tabbar('projects')}`));
+
+add('projects','Sort & select menu',
+ `A toolbar <code>Menu</code> with a <code>Picker("Sort by", selection:)</code> (renders checkmarks) and a <code>Button("Select Projects")</code> that sets <code>editMode = .active</code>. Replaces Android's sort bottom sheet. On iOS 26 the menu morphs out of its glass button.`,
+ phone(`${overviewBody()}${overviewNav()}${tabbar('projects')}
+ <div class="menu" style="right:14px;top:104px">
+   <div class="mh" style="padding-left:18px">Sort by</div>
+   ${[['Custom',1],['Creation Date',0],['Modification Date',0]].map(([t,on])=>`<div class="mi"><span class="ck">${on?I('check'):''}</span><span>${t}</span></div>`).join('')}
+   <div class="msep"></div>
+   <div class="mi"><span class="ck"></span><span>Select Projects</span><svg class="i" viewBox="0 0 24 24" style="width:20px;height:20px"><circle cx="12" cy="12" r="9"/><path d="m8 12.3 2.8 2.8L16.3 9.5"/></svg></div>
+   <div class="mi"><span class="ck"></span><span>Reorder</span>${I('drag')}</div>
+ </div>`));
+
+add('projects','Long-press context menu',
+ `<code>.contextMenu { … } preview: { ProjectCard(…) }</code> on each card. Android's long-press selection mode is replaced by the native lifted preview and quick actions. Pro-only actions show a lock and open the paywall for free users. Delete uses <code>Button(role: .destructive)</code>.`,
+ phone(`${overviewBody()}${overviewNav()}${tabbar('projects')}
+ <div class="scrim" style="backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);background:color-mix(in srgb,var(--bg) 35%,transparent)"></div>
+ <div style="position:absolute;top:150px;left:0;right:0;z-index:85;transform:scale(1.02)">${projectCard(P.api,{style:'box-shadow:0 24px 50px -12px rgba(0,0,0,.45)'})}</div>
+ <div class="menu" style="left:16px;top:398px">
+   ${[['Pin','pin'],['Archive','archive'],['Export','share'],['Edit Details','pencil']].map(([t,ic])=>`<div class="mi"><span>${t}</span>${I(ic)}</div>`).join('')}
+   <div class="msep"></div>
+   <div class="mi red"><span>Delete</span>${I('trash')}</div>
+ </div>`));
+
+add('projects','Selection mode',
+ `<code>EditMode</code> on the scroll view. The title becomes "2 Selected", a glass ✕ <b>Cancel</b> button is leading (<code>ToolbarItem(placement: .cancellationAction)</code> with <code>Image(systemName: "xmark")</code>): it clears the whole selection and leaves selection mode in one tap, however many projects are selected. <code>Select All</code> is trailing. The tab bar is hidden with <code>.toolbar(.hidden, for: .tabBar)</code> and a <code>ToolbarItemGroup(placement: .bottomBar)</code> holds Pin · Archive · Export · Delete. In Custom sort, cards reorder by drag via <code>.onMove</code>.`,
+ phone(`${overviewBody({edit:true})}${nav(gb('xmark'), gtxt('Select All'), '2 Selected')}
+ <div class="edge b"></div>
+ <div class="btoolbar" style="justify-content:center"><span class="gcap glass" style="height:52px;border-radius:26px;padding:0 8px;gap:6px">${['pin','archive','share'].map(x=>`<span style="height:52px;min-width:56px">${I(x)}</span>`).join('')}<span style="height:52px;min-width:56px;color:var(--red)">${I('trash')}</span></span></div>`));
+
+add('projects','Delete confirmation',
+ `<code>.confirmationDialog</code> attached to the bottom-bar Delete button. On iOS 26 it appears as a glass popover anchored to its source, not a full-width action sheet. Wording is from Android: projects go to the Trash for 30 days.`,
+ phone(`${overviewBody({edit:true})}${nav(gb('xmark'), gtxt('Select All'), '2 Selected')}
+ <div class="edge b"></div>
+ <div class="scrim" style="background:transparent"></div>
+ <div class="menu" style="width:300px;left:auto;right:40px;bottom:96px;padding:18px 0 8px;text-align:center">
+   <div style="font-size:13px;color:var(--label2);padding:0 22px 14px;line-height:1.35"><b style="display:block;font-size:13px;color:var(--label2);margin-bottom:3px">Delete 2 projects?</b>They will be moved to the Trash and permanently removed from all synced devices after 30 days.</div>
+   <div style="border-top:.5px solid var(--sep)"></div>
+   <div class="mi red" style="justify-content:center;font-weight:600;height:50px"><span style="flex:none">Delete 2 Projects</span></div>
+ </div>
+ <div class="btoolbar" style="justify-content:center;z-index:91"><span class="gcap glass" style="height:52px;border-radius:26px;padding:0 8px;gap:6px">${['pin','archive','share'].map(x=>`<span style="height:52px;min-width:56px;opacity:.4">${I(x)}</span>`).join('')}<span style="height:52px;min-width:56px;color:var(--red)">${I('trashF')}</span></span></div>`));
+
+add('projects','Search tab',
+ `<code>Tab(role: .search)</code> with <code>.searchable(text:, prompt: "Search in projects")</code>. On iOS 26 the tab bar collapses to a single button and the field docks at the bottom. The filter matches <b>projects only</b> (not tasks). Results reuse the same <code>ProjectCard</code> as the overview in a <code>LazyVStack</code>, with a result count header. No match shows <code>ContentUnavailableView.search(text:)</code>.`,
+ phone(`<div class="scroll">
+   <div class="lt">Search</div>
+   <div class="sech big" style="padding:4px 20px 10px">2 results</div>
+   ${projectCard(P.web)}
+   ${projectCard(P.mkt)}
+ </div><div class="edge"></div>
+ <div class="edge b"></div>
+ <div class="tabbar"><div class="tabsearch glass">${I('folderF','', 'style="width:24px;height:24px"')}</div><div class="tabs glass" style="align-items:center;padding:0 18px;gap:10px;color:var(--label2);font-size:17px">${I('search','', 'style="width:20px;height:20px;stroke-width:2.4"')}<span style="color:var(--label);flex:1">ign</span><span style="width:22px;height:22px;border-radius:11px;background:var(--label3);display:grid;place-items:center;color:var(--bg2)">${I('xmark','', 'style="width:12px;height:12px;stroke-width:3"')}</span></div></div>`));
+
+add('projects','Empty state',
+ `<code>ContentUnavailableView { Label("No current projects", systemImage: "folder.badge.plus") } description: … actions: { Button("Create new project").buttonStyle(.glassProminent) }</code>. The button pushes the new project in edit mode (see "New project").`,
+ phone(`<div class="scroll"><div class="lt">Projects</div>
+   <div style="position:absolute;left:0;right:0;top:300px;text-align:center;padding:0 40px">
+     <div style="color:var(--label2);margin-bottom:14px;position:relative;display:inline-block">${I('folder','', 'style="width:64px;height:64px;stroke-width:1.5"')}<span style="position:absolute;right:-8px;bottom:2px;width:28px;height:28px;border-radius:14px;background:var(--bg);display:grid;place-items:center">${I('plus','', 'style="width:20px;height:20px;stroke-width:2.6"')}</span></div>
+     <div style="font-size:22px;font-weight:700;margin-bottom:6px">No current projects</div>
+     <div style="font-size:15px;color:var(--label2);line-height:1.35;margin-bottom:22px">Create a new project to start tracking your time</div>
+     <span class="bp gprom" style="display:inline-flex;padding:0 22px;height:46px;font-size:16px">Create new project</span>
+   </div></div>${overviewNav()}${tabbar('projects')}`));
+
+add('projects','Project limit alert',
+ `Free tier, sixth project: an <code>.alert</code> with the Android wording. iOS 26 alerts use capsule buttons. "Show Subscription Offers" (<code>.keyboardShortcut(.defaultAction)</code>, prominent) opens the paywall as a <code>.sheet</code>, and "Cancel" has <code>role: .cancel</code>.`,
+ phone(`${overviewBody()}${overviewNav()}${tabbar('projects')}<div class="scrim"></div>
+ <div class="alert"><h3>Maximum number of projects reached</h3><p>You have reached the maximum number of projects that can be created for a basic user. If you want to create more projects please subscribe to a Pro tier.</p>
+ <div class="abtns v"><div class="pr">Show Subscription Offers</div><div>Cancel</div></div></div>`));
+
+/* ─────────── DETAIL ─────────── */
+/* Project detail: same structure as Android's ProjectDetailScreen. */
+const DAYS=[['Thu','03.9','00:42:10',2],['Fri','04.9','01:05:26',3],['Sat','05.9','02:23:07',4],['Mon','07.9','00:33:09',1],['Tue','08.9','00:52:00',2],['Wed','09.9','00:21:40',1]];
+const capsIc=(ic,l)=>`<div class="caps" style="display:flex;gap:6px;align-items:center">${I(ic,'', 'style="width:15px;height:15px"')}${l}</div>`;
+const tile=(ic,label,val)=>`<div class="card" style="flex:1;margin:0;padding:14px 14px 13px">${capsIc(ic,label)}<div style="font-size:17px;font-weight:600;margin-top:6px;letter-spacing:-.3px">${val}</div></div>`;
+function dayTiles(p){
+  const a=[null,.16,.32,.55,1];
+  return `<div class="card" style="padding:14px 0 14px 14px"><div class="caps" style="padding-right:14px">Duration per day · last 10 active days</div>
+  <div style="display:flex;gap:8px;margin-top:12px;overflow:hidden">${DAYS.map(([w,d,t,l])=>`<div style="flex:none;width:86px;border-radius:14px;padding:14px 0;text-align:center;background:${l===4?p.c:soft(p.c,a[l])};color:${l===4?p.fg:'var(--label)'}"><div style="font-size:14px;opacity:.7">${w}</div><div style="font-size:17px;font-weight:600;margin:3px 0 4px">${d}</div><div class="mono" style="font-size:13px;font-weight:600">${t}</div></div>`).join('')}</div>
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px;padding-right:14px"><span style="font-size:15px;font-weight:500">Busiest day Sat 05.9</span><span style="display:flex;gap:4px">${[.12,.32,.55,1].map(x=>`<i style="width:12px;height:12px;border-radius:3px;background:${soft(p.c,x)}"></i>`).join('')}</span></div></div>`;
+}
+const doneCard=(p,d,n)=>`<div class="card">${capsIc('grid','Tasks completed')}<div style="font-size:17px;font-weight:600;margin:6px 0 10px">${d} of ${n}</div><div style="height:6px;border-radius:3px;background:var(--fill3);overflow:hidden"><i style="display:block;height:100%;width:${d/n*100}%;background:${p.c};border-radius:3px"></i></div></div>`;
+function detailHead(p,o={}){
+  const hero=`<div style="margin:0 16px;border-radius:20px;background:${p.c};color:${p.fg};padding:${o.compact?'16px':'22px'} 16px;text-align:center;box-shadow:0 10px 24px -16px rgba(0,0,0,.5)">${o.compact?'':`<div style="font-size:14px;font-weight:700;letter-spacing:.8px;opacity:.72">${o.label||'PROJECT DURATION'}</div>`}<div class="mono" style="font-size:50px;font-weight:600;letter-spacing:-1px;margin-top:${o.compact?0:4}px">${p.tot}</div></div>`;
+  let top='';
+  if(o.edit && !o.compact) top=`
+    <div class="card" style="margin-bottom:10px;box-shadow:inset 0 0 0 1px var(--sep)"><div style="font-size:28px;font-weight:700;letter-spacing:-.3px">${p.t||''}<span style="display:inline-block;width:2px;height:28px;background:var(--tint);vertical-align:-5px;margin-left:${p.t?2:0}px;margin-right:${p.t?0:2}px"></span>${p.t?'':'<span style="color:var(--label3)">Project title</span>'}</div><div style="font-size:16px;color:${p.d?'var(--label2)':'var(--label3)'};margin-top:8px;line-height:1.35">${p.d||'Description (optional)'}</div></div>
+    <div class="card" style="margin-bottom:10px;padding:14px 16px;display:flex;align-items:center;gap:12px"><div style="flex:1">${capsIc('palette','Project color')}<div style="display:flex;gap:8px;align-items:center;margin-top:6px;font-size:17px;font-weight:600"><span style="width:20px;height:20px;border-radius:50%;background:${p.c}"></span>${p.c}</div></div>${I('chevR','', 'style="width:13px;height:13px;stroke-width:3;color:var(--label3)"')}</div>
+    <div class="card" style="margin-bottom:14px;padding:14px 16px;display:flex;align-items:center"><span style="flex:1;font-size:17px">Light text color</span><span class="tog ${p.fg==='#FFFFFF'?'':'off'}"></span></div>`;
+  else if(!o.compact) top=`<div style="font-size:30px;font-weight:700;letter-spacing:-.2px;padding:2px 20px 6px">${p.t}</div><div style="font-size:16px;color:var(--label2);padding:0 20px 18px;line-height:1.38">${p.d}</div>`;
+  return `<div class="phead" style="background:${soft(p.c,.16)};padding:${o.pt??106}px 0 16px;border-radius:0 0 24px 24px;margin-bottom:16px">${top}${hero}</div>`;
+}
+const editTask=t=>`<div class="tcard" style="padding:12px 14px 14px"><div style="display:flex;justify-content:space-between;align-items:center"><span style="color:var(--label3)">${I('drag','', 'style="width:22px;height:22px"')}</span><span style="width:36px;height:36px;border-radius:10px;background:${soft('#FF3B30',.14)};color:var(--red);display:grid;place-items:center">${I('trash','', 'style="width:19px;height:19px"')}</span></div><div style="margin:10px 0 12px;border-radius:12px;box-shadow:inset 0 0 0 1px var(--sep);padding:13px 14px;font-size:17px;font-weight:600">${t.t}</div><span style="display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 16px;border-radius:19px;box-shadow:inset 0 0 0 1px var(--label3);color:var(--label2);font-size:15px;font-weight:500;margin-left:8px">${I('plus','', 'style="width:16px;height:16px"')}Subtask</span></div>`;
+function detailContent(p,tasks,o={}){
+  return `${detailHead(p,o)}${o.banner||''}
+  ${o.isNew?'':`<div style="display:flex;gap:10px;margin:0 16px 14px">${tile('calendar','Start date',p.start)}${tile('clock','Last active',p.last)}</div>
+  ${dayTiles(p)}
+  ${doneCard(p,o.done??2,tasks.length)}`}
+  <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 20px 12px"><span style="font-size:24px;font-weight:700">Tasks</span>${o.readonly?'':`<span class="gb" style="background:${p.c};color:${p.fg};box-shadow:inset 0 .75px 0 rgba(255,255,255,.45),0 6px 16px -6px ${soft(p.c,.8)}">${I('plus','', 'style="stroke-width:2.6"')}</span>`}</div>
+  ${o.isNew&&!tasks.length?`<div style="margin:0 16px;padding:22px 16px;border-radius:18px;box-shadow:inset 0 0 0 1.5px var(--sep);text-align:center;color:var(--label2);font-size:15px">No tasks yet. Tap + to add one.</div>`:''}
+  ${o.edit?tasks.map(editTask).join(''):tasks.map(t=>taskCard(t,p.c)).join('')}`;
+}
+const detailBody = () => `<div class="scroll" style="padding-top:0">${detailContent(P.web,WEB_TASKS)}</div>`;
+const detailNav = (title='') => nav(gb('chevL'), gcap('calendar','share','pencil'), title);
+const detailBottom = () => '';
+
+add('detail','Project detail',
+ `Same structure as Android's ProjectDetailScreen. The header area is tinted with the project accent (18 %) and holds the title and description, then an accent-filled “Project duration” card with the live timer (<code>Text(timerInterval:)</code>, monospaced). Below that: two info tiles (Start date, Last active) in an <code>HStack</code>, the “Duration per day” card as a horizontal <code>ScrollView</code> of day tiles shaded by intensity, and “Tasks completed” with a <code>ProgressView</code> tinted in the accent. The "Tasks" header has an accent <code>+</code> button (<code>.buttonStyle(.glassProminent)</code> + <code>.tint(accent)</code>). Toolbar like Android: calendar (Daily Overview), export, edit. Pin / Archive / Delete stay in the overview context menu. Cards use 18 pt continuous corners, the hero 20 pt.`,
+ phone(`${detailBody()}${detailNav()}`));
+
+add('detail','Project detail · scrolled',
+ `Scrolled down to the tasks. The title moves into the toolbar as the inline <code>.navigationTitle</code> and the scroll-edge effect blurs the content under the glass buttons. Task cards: play/pause, number, title, mono duration and a round checkbox; subtasks expand under a progress bar.`,
+ phone(`${scrolled(-560, detailContent(P.web,WEB_TASKS))}${detailNav('Website Redesign')}`));
+
+add('detail','Export menu',
+ `The export toolbar button is a <code>Menu</code> of two <code>ShareLink</code>s (PDF report, JSON data), each backed by a <code>Transferable</code>, so choosing one opens the system share sheet. Free users see a <code>lock.fill</code> badge and get the paywall instead.`,
+ phone(`${detailBody()}${detailNav()}
+ <div class="menu" style="right:14px;top:104px;width:240px">
+   <div class="mh" style="padding-left:18px">Export as</div>
+   <div class="mi"><span>PDF Report</span>${I('doc')}</div>
+   <div class="mi"><span>JSON Data</span>${I('copy')}</div>
+ </div>`));
+
+add('detail','Edit project',
+ `The pencil switches the same screen into edit mode, as on Android (no separate screen). Toolbar: glass ✕ (<code>.cancellationAction</code>) and prominent ✓ (<code>.confirmationAction</code>), title "Edit Project". The header becomes editable cards: title and description as <code>TextField</code>s (<code>axis: .vertical</code> for the description), a “Project color” row that opens the color sheet, and a “Light text color” <code>Toggle</code>. The duration card stays below.`,
+ phone(`<div class="scroll" style="padding-top:0">${detailContent(P.web,WEB_TASKS,{edit:true})}</div>${nav(gb('xmark'), gbp('check'), 'Edit Project')}`));
+
+add('detail','Edit project · tasks',
+ `Scrolled to the tasks in edit mode. The header collapses to the duration card only. Each task card gets a drag handle (reorder via <code>.onMove</code> / <code>.draggable</code>), a red delete button (<code>trash</code>, confirms with <code>.confirmationDialog</code>), an inline title <code>TextField</code> and a bordered "+ Subtask" button (Pro). The accent + adds a task.`,
+ phone(`${scrolled(-330, detailContent(P.web,WEB_TASKS,{edit:true,compact:true}))}${nav(gb('xmark'), gbp('check'), 'Edit Project')}`));
+
+const SESS=[['Sep 9','14:17','14:17','00:00:05'],['Sep 9','12:16','13:52','01:35:58'],['Sep 8','15:30','16:04','00:34:12'],['Sep 8','10:20','10:58','00:38:40']];
+const sessCols='display:grid;grid-template-columns:1.15fr 1fr 1fr 1.35fr;align-items:center;column-gap:8px';
+const NEWP={t:'',d:'',c:'#3E8E8A',fg:'#FFFFFF',tot:'00:00:00'};
+add('detail','New project',
+ `The overview's <code>+</code> (and "Create new project" in the empty state) doesn't open a sheet: it pushes Project detail straight into edit mode for a new, empty project (<code>NavigationLink(value:)</code> / <code>path.append(.newProject)</code>). Same edit header as "Edit project": title <code>TextField</code> focused on appear (<code>@FocusState</code>), description placeholder, Project color row and Light text toggle; duration starts at 00:00:00. Start date, per-day and completion cards are hidden until there's data. Toolbar: glass ✕ (<code>.cancellationAction</code>, discards and pops) and prominent ✓ (<code>.confirmationAction</code>; shows an alert if the title is empty), title "New Project". After ✓ the screen stays and switches to view mode.`,
+ phone(`<div class="scroll" style="padding-top:0">${detailContent(NEWP,[],{edit:true,isNew:true})}</div>${nav(gb('xmark'), gbp('check'), 'New Project')}`));
+
+add('detail','Task detail',
+ `Same structure as Android's TaskDetailScreen. Pushed from a task card; toolbar has back and a glass pencil (edit), inline title "Task Details". The header is tinted with the project accent (like Project detail) and holds the task title and description, then the accent "Task duration" card (<code>Text(timerInterval:)</code>, monospaced). Below it a centered "Start timer" <code>Button</code> (<code>.buttonStyle(.glassProminent)</code>, <code>.tint(accent)</code>, capsule; becomes "Stop timer" while running). "Daily Sessions" is a read-only table built with <code>Grid</code> (Date · Start · End · Duration) inside an inset-grouped card, newest first. Sessions can't be deleted, so there are no swipe actions.`,
+ phone(`<div class="scroll" style="padding-top:0">
+   ${detailHead({...P.web,t:'Testing Tasks',d:'Write unit and UI tests for the sign-in flow.',tot:'01:36:04'},{label:'TASK DURATION'})}
+   <div style="display:flex;justify-content:center;margin:4px 0 22px"><div class="bp" style="height:48px;padding:0 26px;border-radius:24px;background:${P.web.c};color:${P.web.fg};box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 8px 18px -10px ${soft(P.web.c,.9)};font-size:17px;font-weight:600">${I('play','', 'style="width:18px;height:18px"')}Start timer</div></div>
+   <div style="font-size:24px;font-weight:700;padding:0 20px 12px">Daily Sessions</div>
+   <div class="grp" style="margin:0 16px">
+     <div style="${sessCols};padding:12px 16px 10px;font-size:13px;font-weight:600;color:var(--label2);text-transform:uppercase;letter-spacing:.1px;border-bottom:.5px solid var(--sep)"><span>Date</span><span>Start</span><span>End</span><span style="text-align:right">Duration</span></div>
+     ${SESS.map(([d,a,e,t],i)=>`<div style="${sessCols};min-height:48px;padding:0 16px;font-size:16px;${i?'border-top:.5px solid var(--sep)':''}"><span>${d}</span><span class="mono">${a}</span><span class="mono">${e}</span><span class="mono" style="text-align:right;font-weight:600">${t}</span></div>`).join('')}
+   </div>
+ </div><div class="edge"></div>${nav(gb('chevL'), gb('pencil'), 'Task Details')}`));
+
+const LV=[2,2,0,3,1,0,3,4,1,0,1,2,0,0,1,2,0,1,0,0,1,2,0,0,1,0,0,0,2,0];
+function heatCal(color, compact){
+  const lvl=[null,.18,.36,.6,1];
+  let cells=['M','T','W','T','F','S','S'].map(d=>`<span class="wd">${d}</span>`).join('')+'<span></span>';
+  LV.forEach((l,i)=>{const d=String(i+1).padStart(2,'0');const bg=l?`background:${l===4?color:soft(color,lvl[l])};${l===4?'color:#1A1C1E':''}`:'';cells+=`<span class="dy l${l} ${i===7?'sel':''} ${i===8?'today':''}" style="${bg}">${d}</span>`;});
+  return `<div class="cal">${cells}</div>`;
+}
+add('detail','Daily overview',
+ `Calendar heatmap built with <code>Grid</code> / <code>LazyVGrid</code>. It's custom because the system <code>DatePicker(.graphical)</code> can't show intensity. The header copies the system calendar: tappable "September 2026 ›" (opens a month/year wheel) and chevrons. The selected day lists its intervals in a <code>List(.insetGrouped)</code>. "Today" is a glass toolbar text button.`,
+ phone(`<div class="scroll">
+   <div class="card" style="padding:16px 14px 14px">
+     <div style="display:flex;align-items:center;justify-content:space-between;padding:0 6px">
+       <div><div style="font-size:17px;font-weight:600;letter-spacing:-.4px;display:flex;align-items:center;gap:4px">September 2026 ${I('chevR','', 'style="width:14px;height:14px;stroke-width:3;color:var(--tint)"')}</div><div class="mono" style="font-size:13px;color:var(--label2);margin-top:1px">20:08 this month</div></div>
+       <div style="display:flex;gap:22px;color:var(--tint)">${I('chevL','', 'style="width:20px;height:20px;stroke-width:2.6"')}${I('chevR','', 'style="width:20px;height:20px;stroke-width:2.6"')}</div></div>
+     ${heatCal(P.web.c)}
+     <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px;padding:0 6px;font-size:12px;color:var(--label2)"><span>Busiest · Tue 08</span><span style="display:flex;gap:4px;align-items:center">Less ${[.18,.36,.6,1].map(a=>`<i style="width:12px;height:12px;border-radius:4px;background:${soft(P.web.c,a)}"></i>`).join('')} More</span></div>
+   </div>
+   <div style="display:flex;justify-content:space-between;align-items:baseline;padding:8px 20px 8px"><div><div style="font-size:22px;font-weight:700">Tue, Sep 8</div><div style="font-size:13px;color:var(--label2)">4 intervals · 4 tasks</div></div><div style="display:flex;align-items:baseline;gap:8px"><span style="font-size:22px;font-weight:700">Daily Total</span><span class="mono" style="font-size:22px;font-weight:600">03:26</span></div></div>
+   <div class="sec"><div class="grp">
+     ${[['01','Design review','09:30 – 10:12','Calendar spec','00:42'],['02','Onboarding copy','10:20 – 10:58','','00:38'],['03','Auth endpoints','13:15 – 14:47','Token refresh','01:32'],['04','Testing Tasks','15:30 – 16:04','','00:34']].map(([n,t,r,s,d])=>`<div class="row"><span class="tnum">${n}</span><div class="f"><div style="font-weight:600">${t}</div><div class="s"><span class="mono" style="font-size:14px">${r}</span>${s?` · ${s}`:''}</div></div><span class="mono" style="font-weight:600;font-size:16px">${d}</span></div>`).join('')}
+   </div></div>
+ </div><div class="edge"></div>${nav(gb('chevL'), gtxt('Today'), 'Daily Overview', 'Website Redesign')}`));
+
+add('detail','Archived project',
+ `The same detail layout in read-only mode: no + button, play buttons and checkboxes disabled, an inline banner explains the state, and a bottom bar <code>.glassProminent</code> "Reactivate" button restores it.`,
+ phone(`<div class="scroll" style="padding-top:0">${detailContent({t:'Brand Guidelines',c:'#607D8B',fg:'#FFFFFF',d:'Logo, typography, color and photography rules for the new brand.',tot:'06:40:12',start:'Mar 3, 2026',last:'Sep 29, 2026'},
+   [{n:'01',t:'Logo usage',dur:'01:10:00',done:true},{n:'02',t:'Typography scale',dur:'02:05:12',done:true},{n:'03',t:'Color system',dur:'01:45:00',done:true},{n:'04',t:'Photography rules',dur:'01:40:00',done:true}],
+   {readonly:true,done:4,banner:`<div class="card" style="display:flex;gap:12px;align-items:center;padding:12px 14px;background:var(--tint-soft)"><span style="color:var(--tint)">${I('archiveF','', 'style="width:22px;height:22px"')}</span><span style="font-size:15px;line-height:1.3;flex:1">Archived Oct 2, 2026. Timers are paused while a project is archived.</span></div>`})}</div>
+ ${nav(gb('chevL'), gb('ellipsis'))}
+ <div class="edge b"></div><div class="btoolbar" style="justify-content:center"><span class="gtxt gprom prom" style="height:50px;border-radius:25px;gap:8px;font-weight:600;padding:0 24px">${I('restore','', 'style="width:20px;height:20px"')}Reactivate Project</span></div>`));
+
+/* ─────────── SHEETS, MENUS & ALERTS ─────────── */
+const SW=['#F39B19','#3E8E8A','#475D92','#7B61FF','#9C27B0','#607D8B','#4CAF50','#2196F3','#FFC107','#3F51B5'];
+function colorGrid(){
+  let out='';
+  for(let r=0;r<10;r++)for(let c=0;c<12;c++){
+    const bg = r===0 ? `hsl(0,0%,${100-c*9}%)` : `hsl(${c*30+200},${85}%,${12+r*8}%)`;
+    out+=`<i style="background:${bg};${r===4&&c===4?'outline:3px solid #fff;outline-offset:-1px;position:relative;z-index:1;border-radius:3px':''}"></i>`;
+  }
+  return `<div style="display:grid;grid-template-columns:repeat(12,1fr);margin:0 16px;border-radius:12px;overflow:hidden;height:280px">${out.replace(/<i /g,'<i style="display:block" ')}</div>`;
+}
+add('sheets','Custom color picker',
+ `The system <code>ColorPicker("Custom Color", selection:, supportsOpacity: false)</code>. Nothing to build: shown here so the flow is complete. iOS presents it as its own sheet with Grid / Spectrum / Sliders and an eyedropper.`,
+ phone(`${overviewBody()}${overviewNav()}<div class="scrim"></div>
+ <div class="sheet" style="top:150px;background:var(--bg2)"><div class="grab"></div><div class="snav">${gb('xmark','" style="visibility:hidden')}<span class="t">Colors</span>${gb('xmark')}</div>
+   <div class="seg" style="margin-bottom:16px"><span class="on">Grid</span><span>Spectrum</span><span>Sliders</span></div>
+   ${colorGrid().replace(/<i style="display:block" style="/g,'<i style="display:block;')}
+   <div style="display:flex;gap:12px;align-items:center;padding:20px 16px"><span style="width:58px;height:58px;border-radius:12px;background:hsl(320,85%,44%)"></span><span style="flex:1;height:.5px;background:var(--sep)"></span>${SW.slice(0,5).map(c=>`<span style="width:30px;height:30px;border-radius:50%;background:${c}"></span>`).join('')}</div>
+ </div>`));
+
+add('sheets','Export share sheet',
+ `The export menu items are <code>ShareLink(item: pdfURL, preview: SharePreview("Website Redesign.pdf", icon:))</code> backed by a <code>Transferable</code> that renders the PDF on demand. That gives the system share sheet (AirDrop, Mail, Save to Files) with no custom UI.`,
+ phone(`${detailBody()}${detailNav()}<div class="scrim"></div>
+ <div class="sheet glass" style="top:330px;border-radius:38px 38px 0 0"><div class="grab"></div>
+   <div style="display:flex;gap:14px;align-items:center;padding:16px 20px 14px"><div style="width:44px;height:56px;border-radius:6px;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.2);display:flex;flex-direction:column;gap:3px;padding:7px 6px"><i style="height:5px;background:${P.web.c};border-radius:2px"></i><i style="height:3px;background:#ccc;border-radius:2px"></i><i style="height:3px;background:#ccc;border-radius:2px;width:70%"></i><i style="height:12px;background:#eee;border-radius:2px;margin-top:2px"></i></div><div style="flex:1"><div style="font-size:16px;font-weight:600">Website Redesign.pdf</div><div style="font-size:14px;color:var(--label2)">PDF Document · 184 KB</div></div>${gb('xmark')}</div>
+   <div style="height:.5px;background:var(--sep);margin:0 20px"></div>
+   <div style="display:flex;justify-content:space-between;padding:18px 22px 16px">${[['AirDrop','#1E9BFF'],['Messages','#34C759'],['Mail','#1E7BFF'],['Notes','#FFCC00'],['Files','#1E9BFF']].map(([t,c])=>`<div style="display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;width:62px"><span style="width:60px;height:60px;border-radius:15px;background:linear-gradient(160deg,color-mix(in srgb,${c} 75%,#fff),${c})"></span>${t}</div>`).join('')}</div>
+   <div class="sec" style="margin-bottom:10px"><div class="grp">${[['Copy','copy'],['Save to Files','folder'],['Print','doc']].map(([t,ic])=>`<div class="row"><span class="f">${t}</span>${I(ic,'', 'style="width:22px;height:22px"')}</div>`).join('')}</div></div>
+ </div>`));
+
+add('sheets','Stranded timer review',
+ `Shown on launch when a timer survived an app kill. It's a non-dismissable <code>.sheet</code> with <code>.presentationDetents([.medium])</code> and <code>.interactiveDismissDisabled()</code>; iOS 26 renders partial-height sheets as inset Liquid Glass. "Enter actual time" swaps in a wheel <code>DatePicker(.hourAndMinute)</code> configured as a countdown. Footer shows "2 more to review".`,
+ phone(`${detailBody()}${detailNav()}<div class="scrim"></div>
+ <div class="sheet float glass" style="height:470px"><div class="grab"></div>
+   <div style="padding:18px 24px 0;text-align:center">
+     <div style="width:56px;height:56px;border-radius:28px;background:${soft('#FF9500',.18)};color:var(--orange);display:grid;place-items:center;margin:0 auto 12px">${I('timer','', 'style="width:30px;height:30px"')}</div>
+     <div style="font-size:22px;font-weight:700;margin-bottom:8px">Timer left running</div>
+     <div style="font-size:15px;line-height:1.38;color:var(--label2)">“Testing Tasks” in Website Redesign has been running since <b style="color:var(--label)">yesterday 17:40</b>, which is <b style="color:var(--label)">15:42:08</b>. The app closed before the timer was stopped, so how long you actually worked isn't known.</div>
+     <div style="font-size:13px;color:var(--label2);margin-top:8px">Subtask: Auth endpoints</div>
+   </div>
+   <div style="position:absolute;left:18px;right:18px;bottom:20px;display:flex;flex-direction:column;gap:10px">
+     <div class="bp gprom">Keep 15:42:08</div>
+     <div style="display:flex;gap:10px"><div class="bp glass bglass" style="flex:1">Enter actual time</div><div class="bp glass" style="flex:1;color:var(--red)">Discard</div></div>
+     <div style="text-align:center;font-size:13px;color:var(--label2);margin-top:2px">2 more to review</div>
+   </div>
+ </div>`));
+
+add('sheets','Notifications are off',
+ `An <code>.alert</code> shown when a timer starts without notification permission. "Open Settings" calls <code>openURL(URL(string: UIApplication.openNotificationSettingsURLString)!)</code>.`,
+ phone(`${detailBody()}${detailNav()}${detailBottom()}<div class="scrim"></div>
+ <div class="alert"><h3>Notifications are off</h3><p>Without this permission you will not see your timer when the app is in the background.</p>
+ <div class="abtns"><div>Cancel</div><div class="pr">Open Settings</div></div></div>`));
+
+add('sheets','Account sheet',
+ `Opened from the account button on Projects. It's a <code>.sheet</code> with <code>.presentationDetents([.medium, .large])</code> holding a <code>List</code>: profile header, Pro status, sync state (<code>Label</code> with <code>.symbolEffect(.rotate)</code> while syncing), the synced devices (max 3) with swipe-to-remove, and a destructive Log Out.`,
+ phone(`${overviewBody()}${overviewNav()}<div class="scrim"></div>
+ <div class="sheet" style="top:120px"><div class="grab"></div><div class="snav">${gb('xmark','" style="visibility:hidden')}<span class="t">Account</span>${gtxt('Done',true)}</div>
+   <div style="text-align:center;padding:4px 0 18px"><div style="width:76px;height:76px;border-radius:38px;margin:0 auto 10px;background:linear-gradient(160deg,#8EA3D8,#475D92);color:#fff;display:grid;place-items:center;font-size:30px;font-weight:600">JV</div><div style="font-size:22px;font-weight:700">Jörg Voyé</div><div style="font-size:15px;color:var(--label2)">joerg@studio.com</div></div>
+   <div class="sec"><div class="grp">
+     <div class="row ic"><span class="sq" style="background:linear-gradient(160deg,#FFB340,#F39B19)">${I('crownF')}</span><span class="f">Tracky Pro</span><span class="d">Yearly</span>${I('chevR','chev')}</div>
+     <div class="row ic"><span class="sq" style="background:var(--blue)">${I('cloud')}</span><span class="f">Cloud sync</span><span class="d">Synced just now</span></div></div></div>
+   <div class="sec"><div class="sech">Devices · 2 of 3</div><div class="grp">
+     <div class="row ic"><span class="sq" style="background:var(--gray)">${I('devices')}</span><div class="f">Jane's iPhone<div class="s">This device</div></div></div>
+     <div class="row ic"><span class="sq" style="background:var(--gray)">${I('devices')}</span><div class="f">Pixel 9 Pro<div class="s">Active 2 hours ago</div></div></div></div></div>
+   <div class="sec"><div class="grp"><div class="row red" style="justify-content:center">Log Out</div></div></div>
+ </div>`));
+
+/* ─────────── OTHER TABS ─────────── */
+
+const daysBadge=p=>`<span class="badge ${p.fg==='#FFFFFF'?'':'dk'}" style="${p.left<=3?'background:#FF3B30;color:#fff':''}">${I('trash','', 'style="width:12px;height:12px;stroke-width:2.6;opacity:1"')}${p.left} days</span>`;
+const archBody=(o={})=>`<div class="scroll"><div class="lt">Archive</div>${o.edit?`<div style="font-size:15px;color:var(--label2);padding:0 20px 12px;margin-top:-6px">2 Selected</div>`:''}
+   ${ARCH.map((p,i)=>projectCard(p,{edit:o.edit,sel:o.edit&&i<2,badge:`<span class="badge ${p.fg==='#FFFFFF'?'':'dk'}">${I('archive','', 'style="width:12px;height:12px;stroke-width:2.6;opacity:1"')}Archived</span>`})).join('')}
+   <div class="secf" style="padding:0 20px">Archived projects don't count toward your project list and their timers are paused.</div>
+ </div><div class="edge"></div>`;
+const trashBody=(o={})=>`<div class="scroll"><div class="lt">Trash</div>${o.edit?`<div style="font-size:15px;color:var(--label2);padding:0 20px 12px;margin-top:-6px">2 Selected</div>`:''}
+   ${TRASH.map((p,i)=>projectCard(p,{edit:o.edit,sel:o.edit&&i<2,badge:daysBadge(p)})).join('')}
+   <div class="secf" style="padding:0 20px">Projects in the Trash are permanently deleted from your account and all synced devices after 30 days.</div>
+ </div><div class="edge"></div>`;
+const archSelNote=`Long-pressing a card (<code>.onLongPressGesture</code>, with <code>.sensoryFeedback(.selection)</code>) or tapping "Select" enters <code>EditMode</code> with that card already selected; further taps toggle more cards. The large title stays and gets <code>.navigationSubtitle("2 Selected")</code> (iOS 26), which leaves room for the trailing buttons. The glass ✕ (<code>.cancellationAction</code>) clears the selection and leaves selection mode.`;
+
+add('tabs','Archive tab',
+ `Second tab. Same card layout as the Projects overview: a <code>ScrollView</code> + <code>LazyVStack</code> of the shared <code>ProjectCard</code> (accent fill, title, description, total time), with an "Archived" badge and Archived date / task count in the footer. No search field: search lives in the tab bar's Search tab. No swipe actions; tapping a card opens the read-only archived project, "Select" (trailing) or a long press starts selection. Free users see a Pro upsell <code>ContentUnavailableView</code> instead.`,
+ phone(`${archBody()}${nav('', gtxt('Select'))}${tabbar('archive')}`));
+
+add('tabs','Archive · selection',
+ `${archSelNote} The trailing toolbar item is a prominent text button "Reactivate" (<code>.confirmationAction</code>, <code>.buttonStyle(.glassProminent)</code>), disabled while nothing is selected; it moves the selected projects back to Projects. The tab bar stays visible.`,
+ phone(`${archBody({edit:true})}${nav(gb('xmark'), `<span class="gtxt gprom prom">Reactivate</span>`)}${tabbar('archive')}`));
+
+add('tabs','Settings tab',
+ `Settings-app style <code>List(.insetGrouped)</code> with colored rounded-square icons (<code>Label</code> + a custom <code>LabelStyle</code>). It holds the leftover drawer destinations: <b>Tracky Pro</b> and <b>About &amp; Feedback</b>. Appearance uses <code>.preferredColorScheme</code>.`,
+ phone(`<div class="scroll"><div class="lt">Settings</div>
+   <div class="sec"><div class="grp"><div class="row" style="padding:12px 16px"><div style="width:60px;height:60px;border-radius:30px;background:linear-gradient(160deg,#8EA3D8,#475D92);color:#fff;display:grid;place-items:center;font-size:24px;font-weight:600;flex:none">JV</div><div class="f"><div style="font-size:20px;font-weight:600">Jörg Voyé</div><div class="s">Account, sync &amp; devices</div></div>${I('chevR','chev')}</div></div></div>
+   <div class="sec"><div class="grp">
+     <div class="row ic"><span class="sq" style="background:linear-gradient(160deg,#FFB340,#F39B19)">${I('crownF')}</span><span class="f">Tracky Pro</span><span class="d">Active</span>${I('chevR','chev')}</div></div></div>
+   <div class="sec"><div class="grp">
+     <div class="row ic"><span class="sq" style="background:var(--red)">${I('bellF')}</span><span class="f">Notifications</span>${I('chevR','chev')}</div>
+     <div class="row ic"><span class="sq" style="background:var(--indigo)">${I('moon')}</span><span class="f">Appearance</span><span class="d">System</span>${I('chevR','chev')}</div>
+</div></div>
+   <div class="sec"><div class="grp">
+     <div class="row ic"><span class="sq" style="background:var(--blue)">${I('bubble')}</span><span class="f">About &amp; Feedback</span>${I('chevR','chev')}</div>
+     <div class="row ic"><span class="sq" style="background:var(--green)">${I('hand')}</span><span class="f">Privacy Policy</span>${I('arrowUR','chev')}</div>
+     <div class="row ic"><span class="sq" style="background:var(--teal)">${I('doc')}</span><span class="f">Terms of Service</span>${I('arrowUR','chev')}</div></div></div>
+   <div class="sec"><div class="grp"><div class="row red" style="justify-content:center">Log Out</div></div><div class="secf" style="text-align:center">Tracky 2.0 (412)</div></div>
+ </div><div class="edge"></div>${tabbar('settings')}`));
+
+add('tabs','Trash tab',
+ `Third tab (<code>Tab("Trash", systemImage: "trash")</code>). Same card layout as the Projects overview, with a days-left badge (red at 3 days or fewer) and Deleted date / time left in the footer. No search field: search lives in the tab bar's Search tab. No swipe actions; "Select" (trailing) or a long press starts selection. The footer explains the 30-day rule. Every trash icon in the app is the SF Symbol <code>trash</code> / <code>trash.fill</code>.`,
+ phone(`${trashBody()}${nav('', gtxt('Select'))}${tabbar('trash')}`));
+
+add('tabs','Trash · selection',
+ `${archSelNote} Trailing: a red glass <code>trash</code> button (Delete Permanently, confirmed with a <code>.confirmationDialog</code>, "This cannot be undone") and the prominent text button "Restore", both disabled while nothing is selected. Restore moves the projects back to Projects.`,
+ phone(`${trashBody({edit:true})}${nav(gb('xmark'), `<span style="display:flex;gap:8px"><span class="gb glass" style="color:var(--red)">${I('trash')}</span><span class="gtxt gprom prom">Restore</span></span>`)}${tabbar('trash')}`));
+
+add('tabs','Log out',
+ `<code>.alert("Do you want to log out?")</code> with a destructive "Log Out" button. When offline, the alert is "Logout not possible" with a single OK.`,
+ phone(`<div class="scroll"><div class="lt">Settings</div>
+   <div class="sec"><div class="grp"><div class="row" style="padding:12px 16px"><div style="width:60px;height:60px;border-radius:30px;background:linear-gradient(160deg,#8EA3D8,#475D92);color:#fff;display:grid;place-items:center;font-size:24px;font-weight:600;flex:none">JV</div><div class="f"><div style="font-size:20px;font-weight:600">Jörg Voyé</div><div class="s">Account, sync &amp; devices</div></div></div></div></div>
+ </div>${tabbar('settings')}<div class="scrim"></div>
+ <div class="alert"><h3>Do you want to log out?</h3><p>You will have to log in again to use the app.</p><div class="abtns"><div>Cancel</div><div class="red">Log Out</div></div></div>`));
+
+/* ─────────── SYSTEM SURFACES ─────────── */
+const WALL = 'background:radial-gradient(120% 70% at 20% 10%,#7C8FD0 0%,transparent 60%),radial-gradient(100% 70% at 90% 80%,#B07AC9 0%,transparent 60%),linear-gradient(160deg,#2B3A6B,#5B3E78 60%,#1E2246)';
+add('system','Live Activity · Lock Screen',
+ `ActivityKit <code>ActivityConfiguration(for: TrackyTimerAttributes.self)</code>, which already exists in <code>iosApp/TrackyTimerWidget</code>. The timer is <code>Text(timerInterval:, countsDown: false)</code> in <code>.monospacedDigit()</code> with the project accent, and the Pause / Stop buttons are App Intents (<code>Button(intent:)</code>). Uses <code>.activityBackgroundTint</code> with the clear glass material on iOS 26.`,
+ phone(`<div style="position:absolute;inset:0;${WALL}"></div>
+   <div style="position:absolute;top:70px;left:0;right:0;text-align:center;color:#fff"><div style="font-size:20px;font-weight:600;opacity:.9">Tuesday 24 November</div><div style="font-size:96px;font-weight:700;letter-spacing:-2px;line-height:1;margin-top:2px;font-family:'SF Pro Rounded',var(--font)">9:41</div></div>
+   <div style="position:absolute;left:12px;right:12px;bottom:150px;border-radius:28px;padding:16px;color:#fff;background:rgba(20,20,26,.42);backdrop-filter:blur(24px) saturate(180%);-webkit-backdrop-filter:blur(24px) saturate(180%);box-shadow:inset 0 .75px 0 rgba(255,255,255,.3)">
+     <div style="display:flex;gap:12px;align-items:center"><div style="width:44px;height:44px;border-radius:11px;background:linear-gradient(160deg,#6F86C2,#2F4578);display:grid;place-items:center">${I('timer','', 'style="width:26px;height:26px"')}</div><div style="flex:1"><div style="font-size:17px;font-weight:600">Website Redesign</div><div style="font-size:14px;opacity:.65">Testing Tasks · Auth endpoints</div></div><span style="color:${P.web.c}">${I('timer','', 'style="width:24px;height:24px"')}</span></div>
+     <div style="display:flex;align-items:center;justify-content:space-between;margin-top:12px"><span class="mono" style="font-size:44px;font-weight:600;color:${P.web.c};letter-spacing:-1px">00:12:30</span><div style="display:flex;gap:10px"><span style="width:48px;height:48px;border-radius:24px;background:rgba(255,255,255,.18);display:grid;place-items:center">${I('pause','', 'style="width:20px;height:20px"')}</span><span style="width:48px;height:48px;border-radius:24px;background:${P.web.c};color:#1A1C1E;display:grid;place-items:center">${I('stop','', 'style="width:18px;height:18px"')}</span></div></div>
+   </div>
+   <div style="position:absolute;bottom:50px;left:50px;right:50px;display:flex;justify-content:space-between"><span style="width:50px;height:50px;border-radius:25px;background:rgba(255,255,255,.18);backdrop-filter:blur(10px)"></span><span style="width:50px;height:50px;border-radius:25px;background:rgba(255,255,255,.18);backdrop-filter:blur(10px)"></span></div>`, {light:true}));
+
+add('system','Dynamic Island',
+ `<code>DynamicIsland { expanded regions } compactLeading: { accent timer glyph } compactTrailing: { Text(timerInterval:) } minimal: { glyph }</code>. The expanded view mirrors the existing Android/iOS reference: app icon, project and task, a large accent timer and a play/pause intent. Compact and minimal versions are shown below the island.`,
+ phone(`<div style="position:absolute;inset:0;${WALL};filter:brightness(.85)"></div>
+   <div style="position:absolute;top:11px;left:11px;right:11px;height:200px;border-radius:48px;background:#000;z-index:46;color:#fff;padding:20px 24px">
+     <div style="display:flex;gap:12px;align-items:center"><div style="width:48px;height:48px;border-radius:12px;background:linear-gradient(160deg,#6F86C2,#2F4578);display:grid;place-items:center">${I('timer','', 'style="width:28px;height:28px"')}</div><div style="flex:1"><div style="font-size:18px;font-weight:600">Website Redesign</div><div style="font-size:14px;opacity:.6">Testing Tasks</div></div><span style="color:${P.web.c}">${I('timer','', 'style="width:28px;height:28px"')}</span></div>
+     <div style="display:flex;align-items:center;justify-content:space-between;margin-top:22px"><span class="mono" style="font-size:52px;font-weight:600;color:${P.web.c};letter-spacing:-1px">02:14:54</span><span style="width:54px;height:54px;border-radius:27px;background:rgba(255,255,255,.16);display:grid;place-items:center">${I('pause','', 'style="width:22px;height:22px"')}</span></div>
+   </div>
+   <div style="position:absolute;top:300px;left:0;right:0;display:flex;flex-direction:column;align-items:center;gap:22px;color:#fff">
+     <div style="font-size:13px;font-weight:600;opacity:.75;letter-spacing:.4px">COMPACT</div>
+     <div style="height:37px;width:250px;border-radius:20px;background:#000;display:flex;align-items:center;justify-content:space-between;padding:0 14px"><span style="color:${P.web.c}">${I('timer','', 'style="width:20px;height:20px"')}</span><span class="mono" style="color:${P.web.c};font-weight:600;font-size:15px">2:14:54</span></div>
+     <div style="font-size:13px;font-weight:600;opacity:.75;letter-spacing:.4px;margin-top:10px">MINIMAL</div>
+     <div style="display:flex;gap:8px"><div style="height:37px;width:160px;border-radius:20px;background:#000"></div><div style="width:37px;height:37px;border-radius:50%;background:#000;display:grid;place-items:center;color:${P.web.c}">${I('timer','', 'style="width:20px;height:20px"')}</div></div>
+   </div>`, {light:true}).replace('<div class="island"></div>',''));
+
+add('system','System notification prompt',
+ `The system alert after "Allow notifications" on the onboarding pre-prompt. It isn't customisable; shown to complete the flow. Request <code>[.alert, .sound, .badge]</code>. Live Activities need no separate prompt.`,
+ phone(`<div class="scroll" style="padding-top:200px;text-align:center">
+   <div style="width:120px;height:120px;border-radius:60px;margin:0 auto 34px;background:var(--tint-soft);display:grid;place-items:center;color:var(--tint)">${I('bellF','', 'style="width:60px;height:60px"')}</div>
+   <div style="font-size:30px;font-weight:700;padding:0 30px 12px">Stay up to date</div></div>
+   <div class="scrim"></div>
+   <div class="alert"><h3>“Tracky” Would Like to Send You Notifications</h3><p>Notifications may include alerts, sounds and icon badges. These can be configured in Settings.</p><div class="abtns"><div>Don't Allow</div><div class="pr">Allow</div></div></div>`, {plain:true}));
+
+/* ─────────── iPAD ─────────── */
+function ipad(inner, port){ return `<div class="ipad ${port?'port':''}"><div class="sb"><span>9:41&nbsp;&nbsp;Tue 24 Nov</span>${STATUS_ICONS}</div>${inner}<div class="homeind"></div></div>`; }
+const sidebar = (active) => `<div class="side glass">
+   <div class="st">Tracky</div>
+   ${[['projects','folderF','Projects','4'],['archive','archiveF','Archive','3'],['trash','trashF','Trash','3'],['settings','gearF','Settings','']].map(([k,ic,l,n])=>`<div class="si ${k===active?'on':''}">${I(ic)}${l}<span class="n">${n}</span></div>`).join('')}
+   <div class="sh">Pinned</div>
+   ${[P.web,P.app].map(p=>`<div class="si"><span style="width:12px;height:12px;border-radius:50%;background:${p.c};margin:0 5px"></span>${p.t}</div>`).join('')}
+   <div style="position:absolute;left:10px;right:10px;bottom:12px"><div class="si">${I('search')}<span style="color:var(--label2)">Search</span></div></div>
+ </div>`;
+setLayout('Project overview','il',
+ `<code>NavigationSplitView(sidebar:content:detail:)</code>. The sidebar replaces the tab bar: on iPad, <code>TabView</code> with <code>.tabViewStyle(.sidebarAdaptable)</code> becomes this floating glass sidebar, and the same <code>Tab</code> definitions drive both. Content column: project cards. Detail column: the project detail with its own glass toolbar.`,
+ ipad(`${sidebar('projects')}
+   <div style="position:absolute;left:324px;top:0;bottom:0;width:390px;overflow:hidden">
+     <div style="display:flex;justify-content:space-between;align-items:center;padding:40px 16px 0">${gb('sidebar')}${gcap('sort','plus')}</div>
+     <div class="lt" style="padding-top:10px">Projects</div>
+     ${projectCard(P.web,{sel:true})}${projectCard(P.app)}${projectCard(P.api)}
+   </div>
+   <div style="position:absolute;left:714px;top:0;bottom:0;right:0;overflow:hidden;border-left:.5px solid var(--sep)">
+     <div style="position:absolute;top:40px;left:16px;right:16px;display:flex;justify-content:flex-end;z-index:5">${gcap('calendar','share','pencil')}</div>
+     ${detailContent(P.web,WEB_TASKS,{pt:96})}
+   </div>`), {ipad:true});
+
+setLayout('Daily overview','il',
+ `Sidebar collapsed (<code>columnVisibility = .detailOnly</code>). The detail uses a <code>ViewThatFits</code> / horizontal size class switch to place the heatmap calendar and the day's intervals side by side, the iPad counterpart of Android's adaptive detail layout.`,
+ ipad(`<div style="display:flex;justify-content:space-between;align-items:center;padding:40px 24px 0">${`<div style="display:flex;gap:10px">${gb('sidebar')}${gb('chevL')}</div>`}<div style="text-align:center"><div style="font-size:17px;font-weight:600">Daily Overview</div><div style="font-size:12px;color:var(--label2)">Website Redesign</div></div>${gtxt('Today')}</div>
+   <div style="display:flex;gap:8px;padding:24px 16px 0">
+     <div style="width:520px"><div class="card" style="padding:18px 16px">
+       <div style="display:flex;align-items:center;justify-content:space-between;padding:0 6px"><div><div style="font-size:20px;font-weight:600;display:flex;align-items:center;gap:4px">September 2026 ${I('chevR','', 'style="width:15px;height:15px;stroke-width:3;color:var(--tint)"')}</div><div class="mono" style="font-size:14px;color:var(--label2)">20:08 this month</div></div><div style="display:flex;gap:26px;color:var(--tint)">${I('chevL','', 'style="width:22px;height:22px;stroke-width:2.6"')}${I('chevR','', 'style="width:22px;height:22px;stroke-width:2.6"')}</div></div>
+       <div style="zoom:1.18">${heatCal(P.web.c)}</div></div></div>
+     <div style="flex:1">
+       <div style="display:flex;justify-content:space-between;align-items:baseline;padding:4px 20px 12px"><div><div style="font-size:28px;font-weight:700">Tue, Sep 8</div><div style="font-size:14px;color:var(--label2)">4 intervals · 4 tasks</div></div><div style="display:flex;align-items:baseline;gap:10px"><span style="font-size:28px;font-weight:700">Daily Total</span><span class="mono" style="font-size:28px;font-weight:600">03:26</span></div></div>
+       <div class="sec"><div class="grp">${[['01','Design review','09:30 – 10:12','Calendar spec','00:42'],['02','Onboarding copy','10:20 – 10:58','','00:38'],['03','Auth endpoints','13:15 – 14:47','Token refresh','01:32'],['04','Testing Tasks','15:30 – 16:04','','00:34']].map(([n,t,r,s,d])=>`<div class="row"><span class="tnum">${n}</span><div class="f"><div style="font-weight:600">${t}</div><div class="s"><span class="mono" style="font-size:14px">${r}</span>${s?` · ${s}`:''}</div></div><span class="mono" style="font-weight:600;font-size:16px">${d}</span></div>`).join('')}</div></div>
+     </div>
+   </div>`), {ipad:true});
+
+setLayout('Trash tab','il',
+ `Trash selected in the sidebar. The content column shows the trashed projects as the same project cards (compact, no search field); the detail column shows the selected project read-only with a banner and a <code>.glassProminent</code> "Restore" button plus a destructive "Delete Permanently". Long press / Select and the Restore text button work the same as on iPhone.`,
+ ipad(`${sidebar('trash')}
+   <div style="position:absolute;left:324px;top:0;bottom:0;width:390px;overflow:hidden">
+     <div style="display:flex;justify-content:space-between;align-items:center;padding:40px 16px 0">${gb('sidebar')}${gtxt('Select')}</div>
+     <div class="lt" style="padding-top:10px">Trash</div>
+     ${TRASH.map((p,i)=>projectCard(p,{badge:daysBadge(p),compact:true,style:i===0?'outline:3px solid var(--tint);outline-offset:2px':''})).join('')}
+     <div class="secf" style="padding:0 20px">Projects in the Trash are permanently deleted from your account and all synced devices after 30 days.</div>
+   </div>
+   <div style="position:absolute;left:714px;top:0;bottom:0;right:0;overflow:hidden;border-left:.5px solid var(--sep)">
+     <div style="display:flex;justify-content:space-between;align-items:center;padding:40px 16px 12px"><div><div style="font-size:20px;font-weight:700;padding-left:4px">Conference Talk</div><div style="font-size:13px;color:var(--label2);padding-left:4px">In Trash</div></div>${gb('ellipsis')}</div>
+     <div class="card" style="display:flex;gap:12px;align-items:center;padding:12px 14px;background:${soft('#FF3B30',.12)}"><span style="color:var(--red)">${I('trashF','', 'style="width:22px;height:22px"')}</span><span style="font-size:15px;line-height:1.3;flex:1">Deleted Oct 27, 2026. Permanently removed in 29 days.</span></div>
+     ${heroCard('Project duration','05:44:10','#2196F3', metaRow([['Started','Jun 2, 2026'],['Last active','Oct 20, 2026'],['Tasks done','5 of 7']]))}
+     <div class="sech big" style="padding:4px 20px 10px">Tasks</div>
+     ${[{n:'01',t:'Outline',dur:'01:20:00',done:true},{n:'02',t:'Slides',dur:'03:02:10',done:true},{n:'03',t:'Rehearsal',dur:'01:22:00'}].map(t=>taskCard(t,'#2196F3')).join('')}
+     <div style="position:absolute;left:16px;right:16px;bottom:24px;display:flex;justify-content:flex-end;gap:10px"><span class="gtxt glass" style="height:50px;border-radius:25px;color:var(--red);font-weight:600">Delete Permanently</span><span class="gtxt gprom prom" style="height:50px;border-radius:25px;gap:6px;font-weight:600">${I('restore','', 'style="width:20px;height:20px"')}Restore</span></div>
+   </div>`), {ipad:true});
+
+
+/* Layouts iOS doesn't have */
+setNA('Live Activity · Lock Screen','pl','Not applicable: the iPhone Lock Screen doesn\'t rotate to landscape.');
+setNA('Dynamic Island','pl','Not applicable: the expanded Dynamic Island is shown in portrait on iPhone.');
+setNA('Dynamic Island','ip','Not applicable: iPad has no Dynamic Island. The Live Activity shows on the Lock Screen and as a banner.');
+setNA('Dynamic Island','il','Not applicable: iPad has no Dynamic Island.');
+setNA('Create account · scrolled','ip','Not needed: on iPad portrait the whole form fits in the card (see Create account).');
+setNA('Create account · scrolled','il','Covered by Create account · iPad landscape: the form scrolls inside the card with the button pinned.');
+
+/* ═══════════════════════ Render ═══════════════════════ */
+const GROUPS = [
+  ['onboarding','Onboarding','First launch: Welcome, then the notification prompt, then the paywall. These are shown full-screen with fullScreenCover before the tab bar exists.'],
+  ['auth','Authentication','Login and registration. Fields are standard Form / TextField / SecureField controls with textContentType for AutoFill and passkeys. Sign in with Apple uses the system SignInWithAppleButton.'],
+  ['projects','Projects tab','The main tab. Android\'s drawer, bottom sheets and long-press selection become a tab bar, Menus, context menus and List edit mode.'],
+  ['detail','Project, task & calendar','Detail screens pushed inside the Projects NavigationStack. The tab bar is hidden here and glass bottom toolbars carry the primary actions.'],
+  ['sheets','Sheets, menus & alerts','Modal surfaces: forms in sheets, system alerts, the share sheet and the stranded-timer review.'],
+  ['tabs','Archive · Trash · Settings','The other tabs and the destinations that the Android drawer listed.'],
+  ['system','System surfaces','ActivityKit Live Activity on the Lock Screen and in the Dynamic Island, plus the system notification prompt.'],
+];
+/* ═══════════ Layout generator: iPhone landscape, iPad portrait, iPad landscape ═══════════ */
+const IPW = {land:[1180,820], port:[820,1180]};
+const byTitle = t => S.find(x=>x.title===t);
+function frag(html){ const t=document.createElement('template'); t.innerHTML=html; return t; }
+// pull modal layers (window-level on iPad) out of a phone inner
+function splitModal(inner){
+  const t = frag(inner||''); const take = sel => { const el=t.content.querySelector(sel); if(!el) return ''; const h=el.outerHTML; el.remove(); return h; };
+  const alert = take('.alert'); const sheet = take('.sheet');
+  let scrim=''; if(alert||sheet){ scrim = take('.scrim'); }
+  const abtm = alert ? (()=>{ const a=t.content.querySelector('.abtns'); return ''; })() : '';
+  return {rest:t.innerHTML, alert, sheet, scrim};
+}
+const pane = (inner, x, w, h, cls='', extra='') => `<div class="pane ${cls}" style="left:${x}px;width:${w}px;height:${h}px;${extra}">${inner}</div>`;
+const SB_TOGGLE = `<div style="position:absolute;top:54px;left:16px;z-index:31">${gb('sidebar')}</div>`;
+const CUV = (ic,t,d) => `<div style="position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:40px"><div><div style="color:var(--label3);margin-bottom:14px">${I(ic,'', 'style="width:64px;height:64px;stroke-width:1.4"')}</div><div style="font-size:22px;font-weight:700;margin-bottom:6px">${t}</div><div style="font-size:15px;color:var(--label2)">${d}</div></div></div>`;
+function rootInfo(s){
+  const t=s.title;
+  if(s.group==='projects') return {tab:'projects', detail: t==='Empty state' ? CUV('folder','No project selected','Create a project to start tracking.') : byTitle('Project detail').inner};
+  if(/^Archive/.test(t)) return {tab:'archive', detail: byTitle('Archived project').inner};
+  if(/^Trash/.test(t)) { const il = LAYOUT['Trash tab']?.il; const d = il ? [...frag(il).content.querySelectorAll('div')].find(e=>/left:714px/.test(e.getAttribute('style')||'')) : null; return {tab:'trash', detail: d ? d.innerHTML : ''}; }
+  const acc = splitModal(byTitle('Account sheet').inner).sheet;
+  return {tab:'settings', detail: acc ? frag(acc).content.firstElementChild.innerHTML : ''};
+}
+function ipadRoot(s, port, inner){
+  const [W,H]=IPW[port?'port':'land']; const ri=rootInfo(s); const m=splitModal(inner);
+  const win = m.scrim+m.alert;
+  if(port) return ipad(`${pane(m.rest,0,360,H,s.po.plain?'plainbg':'')}${pane(ri.detail,360,W-360,H,'col')}${win}`, true);
+  return ipad(`${sidebar(ri.tab)}${pane(m.rest,324,390,H,s.po.plain?'plainbg':'')}${pane(ri.detail,714,W-714,H,'col')}${win}`);
+}
+function ipadDetail(s, port, inner){
+  const [W,H]=IPW[port?'port':'land']; const m=splitModal(inner);
+  const archived = s.title==='Archived project';
+  const list = byTitle(archived?'Archive tab':'Project overview').inner;
+  const win = m.scrim+(m.sheet?`<div class="fsheet ${s.title==='Export share sheet'?'pop':''} ${/sheet float/.test(m.sheet)?'float':''}">${m.sheet}</div>`:'')+m.alert;
+  if(port) return ipad(`${pane(m.rest,0,W,H,'wide')}${win}`, true);
+  return ipad(`${sidebar(archived?'archive':'projects')}${pane(list,324,390,H)}${pane(m.rest,714,W-714,H,'col')}${win}`);
+}
+function ipadCard(s, port, inner){
+  const [W,H]=IPW[port?'port':'land']; const m=splitModal(inner);
+  const cw=540, ch=Math.min(760, H-140);
+  return ipad(`<div class="authbg"></div>${pane(m.rest,(W-cw)/2,cw,ch,'card '+(s.po.plain?'plainbg':''),`top:${(H-ch)/2+20}px`)}${m.scrim}${m.alert}`, port);
+}
+function ipadSystem(s, port, inner){
+  const [W,H]=IPW[port?'port':'land'];
+  return ipad(`<div style="position:absolute;inset:0;${WALL}"></div>${pane(inner,(W-560)/2,560,H,'clear')}`, port);
+}
+// iPhone landscape: screens that need a side-by-side arrangement instead of the portrait stack
+const TWO_COL = h => h
+  .replace(/left:24px;right:24px;bottom:\d+px/g, 'left:auto;right:75px;width:320px;bottom:auto;top:50%;transform:translateY(-50%)')
+  .replace(/position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 36px/g, 'position:absolute;top:0;bottom:0;left:59px;right:420px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 24px')
+  .replace(/<div class="scroll" style="/g, '<div class="scroll" style="right:420px !important;');
+const LAND_FIX = {
+  'Welcome': TWO_COL, 'Notifications pre-prompt': TWO_COL, 'Account created': TWO_COL, 'Email verified': TWO_COL,
+  'Empty state': h => h.replace('top:300px','top:96px'),
+  'Paywall': h => TWO_COL(h.replace('left:20px;right:20px;bottom:30px','left:24px;right:24px;bottom:30px')),
+  'Paywall · scrolled': h => TWO_COL(h.replace('left:20px;right:20px;bottom:30px','left:24px;right:24px;bottom:30px')),
+  'Long-press context menu': h => h.replace('top:150px;left:0;right:0;z-index:85','top:34px;left:59px;width:430px;right:auto;z-index:85').replace('class="menu" style="left:16px;top:398px"','class="menu" style="left:520px;top:40px"'),
+};
+const LAND_NOTE = {
+  'Welcome':'Landscape: content on the left, call to action pinned on the right.',
+  'Notifications pre-prompt':'Landscape: message left, buttons right.',
+  'Account created':'Landscape: message left, buttons right.', 'Paywall':'Landscape: plans and features scroll on the left, the call to action stays pinned on the right.', 'Paywall · scrolled':'Landscape: features scroll on the left, the call to action stays pinned on the right.', 'Email verified':'Landscape: message left, button right.',
+  'Long-press context menu':'Landscape: the lifted preview and the menu sit side by side, as iOS does in compact height.',
+};
+const TITLE_KIND = {'System notification prompt':'card'};
+const KIND = {onboarding:'card', auth:'card', projects:'root', tabs:'root', detail:'detail', sheets:'detail', system:'system'};
+const AUTO_NOTE = {
+  root:{il:'NavigationSplitView: glass sidebar · list column · detail column. Alerts are window-centered.', ip:'Two columns (list · detail); the sidebar slides in from the toolbar button.'},
+  detail:{il:'Sidebar · project list · this screen in the detail column. Sheets become centered form sheets (share: popover).', ip:'Detail only (columnVisibility .detailOnly), content at readable width.'},
+  card:{il:'Full-screen flow inside a 540 pt card centered on the brand gradient.', ip:'Same centered card, more room around it.'},
+  system:{il:'Lock Screen Live Activity centered on the iPad Lock Screen.', ip:'Same, portrait.'},
+};
+function layoutsFor(s){
+  const L = LAYOUT[s.title]||{}; const na=L.na||{}; const kind=TITLE_KIND[s.title]||KIND[s.group]; const out=[];
+  const slot = (key,label,make,note) => {
+    if(na[key]) return out.push({label, html:`<div class="na" style="${key==='pl'?'width:852px;height:393px':key==='ip'?'width:656px;height:944px':'width:944px;height:656px'}">${na[key]}</div>`, note:''});
+    let html = L[key]; let n = L[key+'Note'];
+    if(!html && s.inner!=null){ html = make(); n = n || note; }
+    if(!html) return;
+    const wrap = key==='pl' ? html : `<div class="ipad-wrap ${key==='ip'?'port':''}">${html}</div>`;
+    out.push({label, html:wrap, note:n||''});
+  };
+  out.push({label:'iPhone · portrait', html:s.ipad?`<div class="ipad-wrap ${s.port?'port':''}">${s.html}</div>`:s.html, note:''});
+  slot('pl','iPhone · landscape', ()=>phoneFrame((LAND_FIX[s.title]||(h=>h))(s.inner), s.po, true), LAND_NOTE[s.title]||'');
+  const mk = port => kind==='root'?ipadRoot(s,port,s.inner):kind==='detail'?ipadDetail(s,port,s.inner):kind==='card'?ipadCard(s,port,s.inner):ipadSystem(s,port,s.inner);
+  slot('ip','iPad · portrait', ()=>mk(true), AUTO_NOTE[kind]?.ip);
+  slot('il','iPad · landscape', ()=>mk(false), AUTO_NOTE[kind]?.il);
+  return out;
+}
+function render(){
+  const out=[], jump=[];
+  GROUPS.forEach(([id,title,desc])=>{
+    const items=S.filter(s=>s.group===id); if(!items.length) return;
+    jump.push(`<a href="#${id}">${title}</a>`);
+    out.push(`<section class="gsec" id="${id}"><h2>${title}</h2><p>${desc}</p><div class="shots">${items.map(s=>`<figure class="shot multi"><figcaption><b>${s.title}${s.tag?`<span class="tag">${s.tag}</span>`:''}</b>${s.note}</figcaption><div class="lays">${layoutsFor(s).map(l=>`<div class="lay"><div class="lbl">${l.label}</div>${l.html}${l.note?`<div class="lnote">${l.note}</div>`:''}</div>`).join('')}</div></figure>`).join('')}</div></section>`);
+  });
+  document.getElementById('sections').innerHTML=out.join('');
+  document.getElementById('jump').innerHTML=jump.join('');
+}
+render();
+const root=document.documentElement;
+function setTheme(t){root.dataset.theme=t;document.querySelectorAll('#themeSeg button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));}
+const QP=new URLSearchParams(location.search);
+setTheme(QP.get('theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'));
+document.querySelectorAll('#themeSeg button').forEach(b=>b.onclick=()=>setTheme(b.dataset.t));
+function setZoom(z){document.getElementById('sections').style.zoom=z;document.querySelectorAll('#zoomSeg button').forEach(b=>b.classList.toggle('on',b.dataset.z===z));}
+setZoom(QP.get('zoom')||'.8');
+document.querySelectorAll('#zoomSeg button').forEach(b=>b.onclick=()=>setZoom(b.dataset.z));
+</script>
+</body>
+</html>
