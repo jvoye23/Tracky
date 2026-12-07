@@ -1,5 +1,25 @@
 schema: spec-driven
 
+references:
+    - id: tracky-shared-specs
+      remote: https://github.com/jvoye23/tracky-specs.git
+
+context: |
+    Tracky is a time-tracking product made of this Kotlin Multiplatform mobile client apps for
+    Android and iOS plus a separate backend-api repository.
+    Scope of this repo: the mobile clients only. Changes planned here describe mobile clients
+    behavior only. Backend-api logic is out of scope.
+    Specs shared by the backend and the mobile clients live in the
+    tracky-specs reference. Read it before planning a change, and don't restate it here.
+    The specs in openspec/specs/ cover backend behavior only.
+
+rules:
+    proposals:
+        - List every shared-spec requirement this change implements or depends on with its spec ID and requirement name
+    specs:
+        - Never copy a shared requirement into this repo, but reference by spec ID and requirement name
+        - Only specify behavior that differs per platform or exists only on mobile
+
 # Project context (optional)
 # Add only constraints that should guide OpenSpec artifacts and workflows.
 # Include constraints an agent cannot infer by reading the code.
