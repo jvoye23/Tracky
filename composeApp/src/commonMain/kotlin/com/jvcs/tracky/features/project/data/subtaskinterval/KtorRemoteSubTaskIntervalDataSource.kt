@@ -1,5 +1,6 @@
 package com.jvcs.tracky.features.project.data.subtaskinterval
 
+import com.jvcs.tracky.core.data.networking.API_PREFIX
 import com.jvcs.tracky.core.data.networking.CreateSubTaskIntervalRequest
 import com.jvcs.tracky.core.data.networking.UpdateSubTaskIntervalRequest
 import com.jvcs.tracky.core.data.networking.delete
@@ -55,7 +56,7 @@ class KtorRemoteSubTaskIntervalDataSource(private val httpClient: HttpClient) : 
         projectId: String,
         taskId: String,
         subTaskId: String,
-    ) = "/api/projects/$projectId/tasks/$taskId/subtasks/$subTaskId/intervals"
+    ) = "$API_PREFIX/projects/$projectId/tasks/$taskId/subtasks/$subTaskId/intervals"
 
     /**
      * The server echoes back `parentTaskIntervalId` but never `startedParentTimer` or

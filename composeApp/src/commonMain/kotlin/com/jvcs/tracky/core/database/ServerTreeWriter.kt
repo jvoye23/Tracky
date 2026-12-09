@@ -41,7 +41,7 @@ class ServerTreeWriter(private val database: TrackyDatabase) {
      * Writes a whole server tree (projects, their tasks, those tasks' intervals and subtasks) in
      * one transaction.
      *
-     * `GET /api/projects` returns everything the user owns, so this is what rehydrates a fresh
+     * `GET /api/v1/projects` returns everything the user owns, so this is what rehydrates a fresh
      * install. Rows are merged rather than blindly overwritten — see [serverWinsOnPull] — and
      * nothing is ever deleted: a local row the server does not know about is either still queued
      * for upload or was created offline, and must survive the pull either way.

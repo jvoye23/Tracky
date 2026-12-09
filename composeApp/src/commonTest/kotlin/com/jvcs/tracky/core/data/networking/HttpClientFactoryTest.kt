@@ -33,7 +33,7 @@ class HttpClientFactoryTest {
                 requests += request
                 val json = headersOf(HttpHeaders.ContentType, "application/json")
                 when {
-                    request.url.encodedPath == "/api/auth/refresh" -> {
+                    request.url.encodedPath == "/api/v1/auth/refresh" -> {
                         respond(refreshed, refreshStatus, json)
                     }
 
@@ -59,13 +59,13 @@ class HttpClientFactoryTest {
         runTest {
             val session = FakeSessionStorage(authInfo(accessToken = "old-access", refreshToken = "old-refresh"))
 
-            val response = client(session).get("https://tracky.test/api/projects")
+            val response = client(session).get("https://tracky.test/api/v1/projects")
 
             assertThat(response.status).isEqualTo(HttpStatusCode.OK)
             assertThat(requests.map { it.url.encodedPath to it.bearer }).containsExactly(
-                "/api/projects" to "Bearer old-access",
-                "/api/auth/refresh" to null,
-                "/api/projects" to "Bearer new-access",
+                "/api/v1/projects" to "Bearer old-access",
+                "/api/v1/auth/refresh" to null,
+                "/api/v1/projects" to "Bearer new-access",
             )
             assertThat(session.current?.accessToken).isEqualTo("new-access")
             assertThat(session.current?.refreshToken).isEqualTo("new-refresh")
@@ -80,7 +80,7 @@ class HttpClientFactoryTest {
                 client(
                     session,
                     refreshStatus = HttpStatusCode.Unauthorized,
-                ).get("https://tracky.test/api/projects")
+                ).get("https://tracky.test/api/v1/projects")
 
             assertThat(response.status).isEqualTo(HttpStatusCode.Unauthorized)
             assertThat(session.current).isNull()
@@ -91,9 +91,9 @@ class HttpClientFactoryTest {
         runTest {
             val session = FakeSessionStorage(authInfo(accessToken = "old-access", refreshToken = ""))
 
-            client(session).get("https://tracky.test/api/projects")
+            client(session).get("https://tracky.test/api/v1/projects")
 
-            assertThat(requests.map { it.url.encodedPath }).containsExactly("/api/projects")
+            assertThat(requests.map { it.url.encodedPath }).containsExactly("/api/v1/projects")
             assertThat(session.current).isNull()
         }
 
@@ -102,12 +102,12 @@ class HttpClientFactoryTest {
         runTest {
             val session = FakeSessionStorage(authInfo(accessToken = "old-access", refreshToken = "old-refresh"))
 
-            val response = client(session).post("https://tracky.test/api/auth/login")
+            val response = client(session).post("https://tracky.test/api/v1/auth/login")
 
             // A wrong password is a 401 too; refreshing on it would loop. (Ktor's bearer plugin does
             // retry the unsigned request once with the cached token before it gives up.)
             assertThat(response.status).isEqualTo(HttpStatusCode.Unauthorized)
-            assertThat(requests.map { it.url.encodedPath }.distinct()).containsExactly("/api/auth/login")
+            assertThat(requests.map { it.url.encodedPath }.distinct()).containsExactly("/api/v1/auth/login")
             assertThat(requests.first().bearer).isNull()
             assertThat(session.current?.accessToken).isEqualTo("old-access")
         }

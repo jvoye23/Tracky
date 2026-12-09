@@ -5,7 +5,7 @@ import io.ktor.http.URLBuilder
 import io.ktor.http.URLProtocol
 import io.ktor.http.path
 
-internal const val REALTIME_PATH = "/api/realtime"
+internal const val REALTIME_PATH = "$API_PREFIX/realtime"
 
 /**
  * The socket's address, derived from the REST base.

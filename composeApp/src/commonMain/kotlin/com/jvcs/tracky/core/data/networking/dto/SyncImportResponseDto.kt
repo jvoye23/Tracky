@@ -2,7 +2,7 @@ package com.jvcs.tracky.core.data.networking.dto
 
 import kotlinx.serialization.Serializable
 
-/** The response of `POST /api/sync/import`. */
+/** The response of `POST /api/v1/sync/import`. */
 @Serializable
 data class SyncImportResponseDto(
     /**

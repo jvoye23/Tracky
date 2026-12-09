@@ -62,7 +62,9 @@ internal class KtorAuthServiceTest {
 
             assertThat(results).isEqualTo(List(4) { Result.Success("ada@example.com") })
             assertThat(sent.map { it.path })
-                .isEqualTo(listOf("/api/auth/login", "/api/auth/register", "/api/auth/google", "/api/auth/apple"))
+                .isEqualTo(
+                    listOf("/api/v1/auth/login", "/api/v1/auth/register", "/api/v1/auth/google", "/api/v1/auth/apple"),
+                )
             assertThat(sent.first().body).contains("\"password\":\"secret\"")
             service.clearTokenCache()
         }
@@ -84,11 +86,11 @@ internal class KtorAuthServiceTest {
             assertThat(results).isEqualTo(List(5) { Result.Success(Unit) })
             assertThat(sent.map { it.method to it.path }).isEqualTo(
                 listOf(
-                    HttpMethod.Post to "/api/auth/resend-verification",
-                    HttpMethod.Get to "/api/auth/verify",
-                    HttpMethod.Post to "/api/auth/forgot-password",
-                    HttpMethod.Post to "/api/auth/reset-password",
-                    HttpMethod.Post to "/api/auth/logout",
+                    HttpMethod.Post to "/api/v1/auth/resend-verification",
+                    HttpMethod.Get to "/api/v1/auth/verify",
+                    HttpMethod.Post to "/api/v1/auth/forgot-password",
+                    HttpMethod.Post to "/api/v1/auth/reset-password",
+                    HttpMethod.Post to "/api/v1/auth/logout",
                 ),
             )
             assertThat(sent[1].query).isEqualTo("token=verify-token")

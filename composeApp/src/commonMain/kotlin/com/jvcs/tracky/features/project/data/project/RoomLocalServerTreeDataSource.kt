@@ -21,7 +21,7 @@ import com.jvcs.tracky.features.project.domain.project.LocalServerTreeDataSource
 class RoomLocalServerTreeDataSource(private val serverTreeWriter: ServerTreeWriter) : LocalServerTreeDataSource {
 
     // The pull writes the whole tree, not just the project rows: the server returns all four levels
-    // nested inside GET /api/projects, and dropping them here is what used to make tracked time
+    // nested inside GET /api/v1/projects, and dropping them here is what used to make tracked time
     // unrecoverable after a reinstall. A null projectTasks or subTasks means "not loaded" rather
     // than "none", so it contributes nothing instead of clearing anything.
     override suspend fun upsertProjects(projects: List<Project>): EmptyResult<DataError.Local> =
@@ -45,7 +45,7 @@ class RoomLocalServerTreeDataSource(private val serverTreeWriter: ServerTreeWrit
 
     override suspend fun applyDelta(changes: SyncChanges): EmptyResult<DataError.Local> =
         write {
-            // The feed is flat, unlike GET /api/projects, so there is nothing to walk down — but the
+            // The feed is flat, unlike GET /api/v1/projects, so there is nothing to walk down — but the
             // tombstones have to be split by level, because each one names a different table.
             val deletions = changes.tombstones.groupBy({ it.entityType }, { it.entityId })
             serverTreeWriter.applyDelta(

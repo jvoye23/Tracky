@@ -1,5 +1,6 @@
 package com.jvcs.tracky.features.project.data.project
 
+import com.jvcs.tracky.core.data.networking.API_PREFIX
 import com.jvcs.tracky.core.data.networking.CreateProjectRequest
 import com.jvcs.tracky.core.data.networking.ReorderProjectsRequest
 import com.jvcs.tracky.core.data.networking.UpdateProjectRequest
@@ -26,7 +27,7 @@ class KtorRemoteProjectDataSource(private val httpClient: HttpClient) : RemotePr
     override suspend fun getProjects(): Result<List<Project>, DataError.Remote> =
         httpClient
             .get<List<ProjectDto>>(
-                route = "/api/projects",
+                route = "$API_PREFIX/projects",
             ).map {
                 it.map { dto -> dto.toProject() }
             }
@@ -34,14 +35,14 @@ class KtorRemoteProjectDataSource(private val httpClient: HttpClient) : RemotePr
     override suspend fun postProject(project: Project): Result<Project, DataError.Remote> =
         httpClient
             .post<CreateProjectRequest, ProjectDto>(
-                route = "/api/projects",
+                route = "$API_PREFIX/projects",
                 body = project.toCreateProjectRequest(),
             ).map { it.toProject() }
 
     override suspend fun updateProject(project: Project): Result<Project, DataError.Remote> =
         httpClient
             .put<UpdateProjectRequest, ProjectDto>(
-                route = "api/projects/${project.projectId}",
+                route = "$API_PREFIX/projects/${project.projectId}",
                 body = project.toUpdateProjectRequest(),
             ).map {
                 it.toProject()
@@ -49,7 +50,7 @@ class KtorRemoteProjectDataSource(private val httpClient: HttpClient) : RemotePr
 
     override suspend fun deleteProject(projectId: String): EmptyResult<DataError.Remote> =
         httpClient.delete(
-            route = "api/projects/$projectId",
+            route = "$API_PREFIX/projects/$projectId",
         )
 
     // One request for the whole sort gesture. The endpoint answers 204, so nothing comes back that could
@@ -59,7 +60,7 @@ class KtorRemoteProjectDataSource(private val httpClient: HttpClient) : RemotePr
         updatedAt: Instant,
     ): EmptyResult<DataError.Remote> =
         httpClient.put<ReorderProjectsRequest, Unit>(
-            route = "/api/projects/sort",
+            route = "$API_PREFIX/projects/sort",
             body =
                 ReorderProjectsRequest(
                     updatedAtUtc = updatedAt.toString(),

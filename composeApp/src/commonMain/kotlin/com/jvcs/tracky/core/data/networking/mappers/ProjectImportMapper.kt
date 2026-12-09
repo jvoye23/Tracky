@@ -4,8 +4,8 @@ import com.jvcs.tracky.core.data.networking.dto.ProjectDto
 import com.jvcs.tracky.features.project.domain.models.Project
 
 /**
- * A whole local project tree in the shape `POST /api/sync/import` takes, which is the shape
- * `GET /api/projects` returns.
+ * A whole local project tree in the shape `POST /api/v1/sync/import` takes, which is the shape
+ * `GET /api/v1/projects` returns.
  *
  * Built on the push mappers, then filled in where those leave fields out on purpose. A task or
  * subtask push carries no sort index because the order travels on its own endpoint, and an interval

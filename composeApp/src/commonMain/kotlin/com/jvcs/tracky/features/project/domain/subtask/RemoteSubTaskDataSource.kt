@@ -8,9 +8,9 @@ import kotlin.time.Instant
 
 /**
  * Subtasks are written through their own endpoints nested under the task — the task create and
- * update bodies do not carry them (see Requirements/api/backend_documentation.md).
+ * update bodies do not carry them (see tracky-shared-specs/docs/Documentation.md).
  *
- * Ordinary reads come back nested inside GET /api/projects, so [getSubTasksByTaskId] exists only
+ * Ordinary reads come back nested inside GET /api/v1/projects, so [getSubTasksByTaskId] exists only
  * for conflict resolution: a 409 means the server already has the row, and last-write-wins needs
  * the server's copy to compare against. Same reason RemoteTaskDataSource keeps its list method.
  */

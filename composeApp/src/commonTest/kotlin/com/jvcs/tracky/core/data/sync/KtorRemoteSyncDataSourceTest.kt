@@ -33,7 +33,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlin.test.Test
 
 /**
- * The import posts the same nested shape `GET /api/projects` returns, with the fields a push leaves
+ * The import posts the same nested shape `GET /api/v1/projects` returns, with the fields a push leaves
  * out; the pull asks for everything after its cursor.
  */
 class KtorRemoteSyncDataSourceTest {
@@ -84,7 +84,7 @@ class KtorRemoteSyncDataSourceTest {
 
             assertThat(result).isInstanceOf(Result.Success::class)
             assertThat(request!!.method).isEqualTo(HttpMethod.Post)
-            assertThat(request!!.url.encodedPath).isEqualTo("/api/sync/import")
+            assertThat(request!!.url.encodedPath).isEqualTo("/api/v1/sync/import")
 
             val body = Json.parseToJsonElement(requestBody).jsonArray
             val sentProject = body.single().jsonObject
@@ -117,7 +117,7 @@ class KtorRemoteSyncDataSourceTest {
 
             assertThat(result).isInstanceOf(Result.Success::class)
             assertThat(request!!.method).isEqualTo(HttpMethod.Get)
-            assertThat(request!!.url.encodedPath).isEqualTo("/api/sync/changes")
+            assertThat(request!!.url.encodedPath).isEqualTo("/api/v1/sync/changes")
             assertThat(request!!.url.parameters["since"]).isEqualTo("7")
         }
 

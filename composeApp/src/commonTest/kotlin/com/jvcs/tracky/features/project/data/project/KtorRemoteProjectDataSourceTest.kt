@@ -61,10 +61,10 @@ internal class KtorRemoteProjectDataSourceTest {
             assertThat(dataSource.deleteProject("p1")).isEqualTo(Result.Success(Unit))
             assertThat(sent.map { it.method to it.path }).isEqualTo(
                 listOf(
-                    HttpMethod.Get to "/api/projects",
-                    HttpMethod.Post to "/api/projects",
-                    HttpMethod.Put to "/api/projects/p1",
-                    HttpMethod.Delete to "/api/projects/p1",
+                    HttpMethod.Get to "/api/v1/projects",
+                    HttpMethod.Post to "/api/v1/projects",
+                    HttpMethod.Put to "/api/v1/projects/p1",
+                    HttpMethod.Delete to "/api/v1/projects/p1",
                 ),
             )
         }
@@ -79,7 +79,7 @@ internal class KtorRemoteProjectDataSourceTest {
                 )
 
             assertThat(result).isEqualTo(Result.Success(Unit))
-            assertThat(sent.single().path).isEqualTo("/api/projects/sort")
+            assertThat(sent.single().path).isEqualTo("/api/v1/projects/sort")
             assertThat(sent.single().body).contains("\"projectId\":\"p2\"")
         }
 

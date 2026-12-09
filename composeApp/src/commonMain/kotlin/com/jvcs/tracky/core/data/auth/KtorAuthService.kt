@@ -8,6 +8,7 @@ import com.jvcs.tracky.core.data.dto.requests.RegisterRequest
 import com.jvcs.tracky.core.data.dto.requests.ResetPasswordRequest
 import com.jvcs.tracky.core.data.dto.requests.SocialLoginRequest
 import com.jvcs.tracky.core.data.mappers.toDomain
+import com.jvcs.tracky.core.data.networking.API_PREFIX
 import com.jvcs.tracky.core.data.networking.get
 import com.jvcs.tracky.core.data.networking.post
 import com.jvcs.tracky.core.domain.auth.AuthInfo
@@ -34,7 +35,7 @@ class KtorAuthService(private val httpClient: HttpClient, private val appUserIdS
     override suspend fun login(email: String, password: String): Result<AuthInfo, DataError.Remote> =
         httpClient
             .post<LoginRequest, AuthInfoDto>(
-                route = "/api/auth/login",
+                route = "$API_PREFIX/auth/login",
                 body = LoginRequest(email = email, password = password),
             ).map { it.toDomain() }
             .onSuccess { clearTokenCache() }
@@ -46,7 +47,7 @@ class KtorAuthService(private val httpClient: HttpClient, private val appUserIdS
     ): Result<AuthInfo, DataError.Remote> =
         httpClient
             .post<RegisterRequest, AuthInfoDto>(
-                route = "/api/auth/register",
+                route = "$API_PREFIX/auth/register",
                 body =
                     RegisterRequest(
                         id = appUserIdStore.get(),
@@ -60,7 +61,7 @@ class KtorAuthService(private val httpClient: HttpClient, private val appUserIdS
     override suspend fun loginWithGoogle(idToken: String): Result<AuthInfo, DataError.Remote> =
         httpClient
             .post<SocialLoginRequest, AuthInfoDto>(
-                route = "/api/auth/google",
+                route = "$API_PREFIX/auth/google",
                 body = SocialLoginRequest(idToken = idToken, id = appUserIdStore.get()),
             ).map { it.toDomain() }
             .onSuccess { clearTokenCache() }
@@ -68,38 +69,38 @@ class KtorAuthService(private val httpClient: HttpClient, private val appUserIdS
     override suspend fun loginWithApple(idToken: String): Result<AuthInfo, DataError.Remote> =
         httpClient
             .post<SocialLoginRequest, AuthInfoDto>(
-                route = "/api/auth/apple",
+                route = "$API_PREFIX/auth/apple",
                 body = SocialLoginRequest(idToken = idToken, id = appUserIdStore.get()),
             ).map { it.toDomain() }
             .onSuccess { clearTokenCache() }
 
     override suspend fun resendVerificationEmail(email: String): EmptyResult<DataError.Remote> =
         httpClient.post<EmailRequest, Unit>(
-            route = "/api/auth/resend-verification",
+            route = "$API_PREFIX/auth/resend-verification",
             body = EmailRequest(email),
         )
 
     override suspend fun verifyEmail(token: String): EmptyResult<DataError.Remote> =
         httpClient.get(
-            route = "/api/auth/verify",
+            route = "$API_PREFIX/auth/verify",
             queryParams = mapOf("token" to token),
         )
 
     override suspend fun forgotPassword(email: String): EmptyResult<DataError.Remote> =
         httpClient.post<EmailRequest, Unit>(
-            route = "/api/auth/forgot-password",
+            route = "$API_PREFIX/auth/forgot-password",
             body = EmailRequest(email),
         )
 
     override suspend fun resetPassword(newPassword: String, token: String): EmptyResult<DataError.Remote> =
         httpClient.post<ResetPasswordRequest, Unit>(
-            route = "/api/auth/reset-password",
+            route = "$API_PREFIX/auth/reset-password",
             body = ResetPasswordRequest(newPassword = newPassword, token = token),
         )
 
     override suspend fun logout(refreshToken: String): EmptyResult<DataError.Remote> =
         httpClient.post<RefreshRequest, Unit>(
-            route = "/api/auth/logout",
+            route = "$API_PREFIX/auth/logout",
             body = RefreshRequest(refreshToken),
         )
 }

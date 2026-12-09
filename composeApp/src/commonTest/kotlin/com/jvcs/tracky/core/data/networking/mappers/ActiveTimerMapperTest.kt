@@ -12,7 +12,7 @@ import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.time.Instant
 
-/** Turns the measured `/api/timer/active` payloads into the rows the sync layer writes. */
+/** Turns the measured `/api/v1/timer/active` payloads into the rows the sync layer writes. */
 class ActiveTimerMapperTest {
 
     private val json = Json { ignoreUnknownKeys = true }

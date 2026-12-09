@@ -3,7 +3,7 @@ package com.jvcs.tracky.core.data.networking
 import kotlinx.serialization.Serializable
 
 /**
- * Body for POST /api/projects/{projectId}/tasks.
+ * Body for POST /api/v1/projects/{projectId}/tasks.
  *
  * [title] is required and must be non-blank — API 1.6.0 added it as a `@NotBlank` field, and a
  * request without it is rejected with 400. [description] is the task's *other* text, optional on

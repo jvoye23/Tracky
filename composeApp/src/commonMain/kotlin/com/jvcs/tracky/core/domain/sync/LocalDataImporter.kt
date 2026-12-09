@@ -29,7 +29,7 @@ import kotlin.time.Duration.Companion.seconds
  * upload, and the device is online. Until it finishes, [CloudSyncGate] keeps sync off, so the
  * upload is the only thing talking to the server about this data.
  *
- * **Why `POST /api/sync/import` and not the outbox.** None of the free tier's writes were queued,
+ * **Why `POST /api/v1/sync/import` and not the outbox.** None of the free tier's writes were queued,
  * and replaying them as single creates would push a project tree row by row through routes that each
  * need their parent to exist already. The import takes a whole tree in one transaction, and skips
  * ids it already has, so a retry after a dropped response is always safe.

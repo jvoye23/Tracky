@@ -9,12 +9,12 @@ import kotlin.test.Test
 
 /**
  * Guards the wire contract for task intervals against the documented server response
- * (Requirements/api/backend_documentation.md).
+ * (tracky-shared-specs/docs/Documentation.md).
  *
  * This matters more than it looks: the server names the fields `id` and `parentTaskId`, while the
  * domain calls them `intervalId` and `parentSessionId`. Until intervals actually sync, every
  * `"intervals"` array comes back empty, so a mismatch here stays invisible — and then breaks every
- * `GET /api/projects` the moment the first interval is uploaded.
+ * `GET /api/v1/projects` the moment the first interval is uploaded.
  */
 class TaskIntervalDtoTest {
 
@@ -66,7 +66,7 @@ class TaskIntervalDtoTest {
 
     @Test
     fun decodesATaskCarryingItsIntervals() {
-        // The nested shape GET /api/projects returns — the path that used to blow up.
+        // The nested shape GET /api/v1/projects returns — the path that used to blow up.
         val task =
             json.decodeFromString<ProjectTaskDto>(
                 """

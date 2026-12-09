@@ -1,6 +1,7 @@
 package com.jvcs.tracky.core.data.purchases
 
 import com.jvcs.tracky.core.data.dto.EntitlementDto
+import com.jvcs.tracky.core.data.networking.API_PREFIX
 import com.jvcs.tracky.core.data.networking.constructRoute
 import com.jvcs.tracky.core.data.networking.get
 import com.jvcs.tracky.core.data.networking.safeCall
@@ -15,8 +16,8 @@ import io.ktor.client.request.url
 import kotlin.time.Instant
 
 /**
- * Talks to `GET /api/entitlement` (Requirements/backend-pro-entitlement-api.md §2) and
- * `POST /api/entitlement/refresh` (Requirements/backend-entitlement-refresh-api.md §2).
+ * Talks to `GET /api/v1/entitlement` (Requirements/backend-pro-entitlement-api.md §2) and
+ * `POST /api/v1/entitlement/refresh` (Requirements/backend-entitlement-refresh-api.md §2).
  */
 class KtorEntitlementService(private val httpClient: HttpClient, private val timeProvider: TimeProvider) :
     EntitlementService {
@@ -44,8 +45,8 @@ class KtorEntitlementService(private val httpClient: HttpClient, private val tim
     }
 
     private companion object {
-        const val ENTITLEMENT_ROUTE = "/api/entitlement"
-        const val REFRESH_ROUTE = "/api/entitlement/refresh"
+        const val ENTITLEMENT_ROUTE = "$API_PREFIX/entitlement"
+        const val REFRESH_ROUTE = "$API_PREFIX/entitlement/refresh"
         const val PRO = "pro"
     }
 }

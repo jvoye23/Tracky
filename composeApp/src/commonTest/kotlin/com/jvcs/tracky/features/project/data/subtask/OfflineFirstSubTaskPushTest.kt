@@ -15,7 +15,7 @@ import kotlin.time.Duration.Companion.milliseconds
  * What a subtask write sends, and what it queues when it cannot send.
  *
  * Subtasks are the fourth level of a tree addressed entirely through its ancestors
- * (`/api/projects/{projectId}/tasks/{taskId}/subtasks`), so every case here is really about what
+ * (`/api/v1/projects/{projectId}/tasks/{taskId}/subtasks`), so every case here is really about what
  * happens when an ancestor is not on the server yet — the situation the offline queue exists for.
  */
 internal class OfflineFirstSubTaskPushTest {

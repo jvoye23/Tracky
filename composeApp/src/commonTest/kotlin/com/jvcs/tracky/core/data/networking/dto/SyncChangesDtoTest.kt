@@ -11,7 +11,7 @@ import kotlin.test.Test
 import kotlin.time.Instant
 
 /**
- * Decodes `GET /api/sync/changes` as `Requirements/backend-delta-sync-api.md` documents it.
+ * Decodes `GET /api/v1/sync/changes` as `Requirements/backend-delta-sync-api.md` documents it.
  *
  * The endpoint does not exist yet, so these payloads are the spec, and this file is where a
  * deviation gets caught rather than at runtime on a device.

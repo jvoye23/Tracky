@@ -53,7 +53,7 @@ class ProjectTaskDtoTest {
 
     @Test
     fun aNestedIntervalKeepsTheDeviceThatOpenedIt() {
-        // GET /api/projects carries startedByDeviceId too, not just the delta feed. Handing the
+        // GET /api/v1/projects carries startedByDeviceId too, not just the delta feed. Handing the
         // nested intervals a hardcoded null here would blank the provenance of every interval on
         // every full pull - including the fallback pull a full resync triggers.
         val dto =

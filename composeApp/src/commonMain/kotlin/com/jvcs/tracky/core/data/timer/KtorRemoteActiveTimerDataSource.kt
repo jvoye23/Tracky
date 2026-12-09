@@ -1,5 +1,6 @@
 package com.jvcs.tracky.core.data.timer
 
+import com.jvcs.tracky.core.data.networking.API_PREFIX
 import com.jvcs.tracky.core.data.networking.StopActiveTimerRequest
 import com.jvcs.tracky.core.data.networking.constructRoute
 import com.jvcs.tracky.core.data.networking.dto.ActiveTimerChangeDto
@@ -30,7 +31,7 @@ import io.ktor.http.contentType
 import kotlin.time.Instant
 
 /**
- * Talks to `/api/timer/active`.
+ * Talks to `/api/v1/timer/active`.
  *
  * Deliberately does not use the shared `get`/`put`/`post` helpers, because two of this resource's
  * statuses carry meaning those helpers throw away: `204` means "nothing is running", which is an
@@ -116,8 +117,8 @@ class KtorRemoteActiveTimerDataSource(private val httpClient: HttpClient) : Remo
     private suspend inline fun <reified T> HttpResponse.decode(): T? = runCatching { body<T>() }.getOrNull()
 
     private companion object {
-        const val ACTIVE_ROUTE = "/api/timer/active"
-        const val STOP_ROUTE = "/api/timer/active/stop"
+        const val ACTIVE_ROUTE = "$API_PREFIX/timer/active"
+        const val STOP_ROUTE = "$API_PREFIX/timer/active/stop"
         const val NO_CONTENT = 204
         const val CONFLICT = 409
         val SUCCESS = 200..299

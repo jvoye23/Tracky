@@ -10,7 +10,7 @@ import kotlin.time.Instant
  * Maps one page of the change feed.
  *
  * Rows below project level carry `parentProjectId` only in this flat feed — inside
- * `GET /api/projects` it is handed down from the enclosing project instead. A row that arrives
+ * `GET /api/v1/projects` it is handed down from the enclosing project instead. A row that arrives
  * without one **is dropped**, because there is nothing to attach it to: the column is `NOT NULL`
  * and backs the cascading foreign key onto projects. Dropping the row rather than throwing keeps
  * one malformed entry from costing the whole delta, and the applier's parents-first skip already

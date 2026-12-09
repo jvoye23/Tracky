@@ -2,7 +2,7 @@ package com.jvcs.tracky.core.data.networking
 
 import kotlinx.serialization.Serializable
 
-/** Body for PUT /api/projects/{projectId}/tasks/{taskId}/subtasks/{id}. The id lives in the path. */
+/** Body for PUT /api/v1/projects/{projectId}/tasks/{taskId}/subtasks/{id}. The id lives in the path. */
 @Serializable
 data class UpdateSubTaskRequest(
     val title: String,
