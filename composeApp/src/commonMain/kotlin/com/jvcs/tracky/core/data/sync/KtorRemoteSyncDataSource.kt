@@ -1,5 +1,6 @@
 package com.jvcs.tracky.core.data.sync
 
+import com.jvcs.tracky.core.data.networking.API_PREFIX
 import com.jvcs.tracky.core.data.networking.dto.ProjectDto
 import com.jvcs.tracky.core.data.networking.dto.SyncChangesDto
 import com.jvcs.tracky.core.data.networking.dto.SyncImportResponseDto
@@ -39,7 +40,7 @@ class KtorRemoteSyncDataSource(private val httpClient: HttpClient) : RemoteSyncD
             ).asEmptyDataResult()
 
     private companion object {
-        const val CHANGES_ROUTE = "/api/sync/changes"
-        const val IMPORT_ROUTE = "/api/sync/import"
+        const val CHANGES_ROUTE = "$API_PREFIX/sync/changes"
+        const val IMPORT_ROUTE = "$API_PREFIX/sync/import"
     }
 }

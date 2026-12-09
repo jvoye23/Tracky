@@ -1,5 +1,6 @@
 package com.jvcs.tracky.features.project.data.subtask
 
+import com.jvcs.tracky.core.data.networking.API_PREFIX
 import com.jvcs.tracky.core.data.networking.CreateSubTaskRequest
 import com.jvcs.tracky.core.data.networking.ReorderTasksRequest
 import com.jvcs.tracky.core.data.networking.UpdateSubTaskRequest
@@ -33,7 +34,7 @@ class KtorRemoteSubTaskDataSource(private val httpClient: HttpClient) : RemoteSu
     ): Result<List<ProjectSubTask>, DataError.Remote> =
         httpClient
             .get<List<ProjectSubTaskDto>>(
-                route = "/api/projects/$projectId/tasks/$taskId/subtasks",
+                route = "$API_PREFIX/projects/$projectId/tasks/$taskId/subtasks",
             ).map { dtos -> dtos.map { it.toProjectSubTask(projectId) } }
 
     override suspend fun postSubTask(
@@ -43,7 +44,7 @@ class KtorRemoteSubTaskDataSource(private val httpClient: HttpClient) : RemoteSu
     ): Result<ProjectSubTask, DataError.Remote> =
         httpClient
             .post<CreateSubTaskRequest, ProjectSubTaskDto>(
-                route = "/api/projects/$projectId/tasks/$taskId/subtasks",
+                route = "$API_PREFIX/projects/$projectId/tasks/$taskId/subtasks",
                 body = subTask.toCreateSubTaskRequest(),
             ).map { it.toProjectSubTask(projectId) }
 
@@ -54,7 +55,7 @@ class KtorRemoteSubTaskDataSource(private val httpClient: HttpClient) : RemoteSu
     ): Result<ProjectSubTask, DataError.Remote> =
         httpClient
             .put<UpdateSubTaskRequest, ProjectSubTaskDto>(
-                route = "/api/projects/$projectId/tasks/$taskId/subtasks/${subTask.projectSubTaskId}",
+                route = "$API_PREFIX/projects/$projectId/tasks/$taskId/subtasks/${subTask.projectSubTaskId}",
                 body = subTask.toUpdateSubTaskRequest(),
             ).map { it.toProjectSubTask(projectId) }
 
@@ -64,7 +65,7 @@ class KtorRemoteSubTaskDataSource(private val httpClient: HttpClient) : RemoteSu
         subTaskId: String,
     ): EmptyResult<DataError.Remote> =
         httpClient.delete(
-            route = "/api/projects/$projectId/tasks/$taskId/subtasks/$subTaskId",
+            route = "$API_PREFIX/projects/$projectId/tasks/$taskId/subtasks/$subTaskId",
         )
 
     // The task-level reorder one level down; same 204-and-nothing-back contract.
@@ -75,7 +76,7 @@ class KtorRemoteSubTaskDataSource(private val httpClient: HttpClient) : RemoteSu
         updatedAt: Instant,
     ): EmptyResult<DataError.Remote> =
         httpClient.put<ReorderTasksRequest, Unit>(
-            route = "/api/projects/$projectId/tasks/$taskId/subtasks/sort",
+            route = "$API_PREFIX/projects/$projectId/tasks/$taskId/subtasks/sort",
             body =
                 ReorderTasksRequest(
                     updatedAtUtc = updatedAt.toString(),

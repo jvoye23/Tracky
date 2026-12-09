@@ -1,5 +1,6 @@
 package com.jvcs.tracky.features.project.data.interval
 
+import com.jvcs.tracky.core.data.networking.API_PREFIX
 import com.jvcs.tracky.core.data.networking.CreateTaskIntervalRequest
 import com.jvcs.tracky.core.data.networking.UpdateTaskIntervalRequest
 import com.jvcs.tracky.core.data.networking.delete
@@ -23,7 +24,7 @@ class KtorRemoteIntervalDataSource(private val httpClient: HttpClient) : RemoteI
         val projectId = interval.parentProjectId
         return httpClient
             .post<CreateTaskIntervalRequest, TaskIntervalDto>(
-                route = "/api/projects/$projectId/tasks/${interval.parentTaskId}/intervals",
+                route = intervalsRoute(projectId, interval.parentTaskId),
                 body = interval.toCreateTaskIntervalRequest(),
             ).map { it.toTaskInterval(projectId, startedByDeviceId = interval.startedByDeviceId) }
     }
@@ -32,7 +33,7 @@ class KtorRemoteIntervalDataSource(private val httpClient: HttpClient) : RemoteI
         val projectId = interval.parentProjectId
         return httpClient
             .put<UpdateTaskIntervalRequest, TaskIntervalDto>(
-                route = "/api/projects/$projectId/tasks/${interval.parentTaskId}/intervals/${interval.intervalId}",
+                route = "${intervalsRoute(projectId, interval.parentTaskId)}/${interval.intervalId}",
                 body = interval.toUpdateTaskIntervalRequest(),
             ).map { it.toTaskInterval(projectId, startedByDeviceId = interval.startedByDeviceId) }
     }
@@ -43,6 +44,9 @@ class KtorRemoteIntervalDataSource(private val httpClient: HttpClient) : RemoteI
         intervalId: String,
     ): EmptyResult<DataError.Remote> =
         httpClient.delete(
-            route = "/api/projects/$projectId/tasks/$taskId/intervals/$intervalId",
+            route = "${intervalsRoute(projectId, taskId)}/$intervalId",
         )
+
+    private fun intervalsRoute(projectId: String, taskId: String) =
+        "$API_PREFIX/projects/$projectId/tasks/$taskId/intervals"
 }

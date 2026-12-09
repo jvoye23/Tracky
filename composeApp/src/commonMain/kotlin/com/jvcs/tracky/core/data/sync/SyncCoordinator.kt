@@ -18,7 +18,7 @@ import kotlinx.coroutines.withContext
  * then subtask intervals.
  *
  * The order is not a preference — it is the API shape. A task is addressed as
- * `/api/projects/{projectId}/tasks`, an interval as `.../tasks/{taskId}/intervals` and a subtask as
+ * `/api/v1/projects/{projectId}/tasks`, an interval as `.../tasks/{taskId}/intervals` and a subtask as
  * `.../tasks/{taskId}/subtasks`, so a child
  * created while offline has no route until its parent has been accepted by the server. Each pass
  * additionally leaves an op queued when its parent still has a pending CREATE, so a project whose

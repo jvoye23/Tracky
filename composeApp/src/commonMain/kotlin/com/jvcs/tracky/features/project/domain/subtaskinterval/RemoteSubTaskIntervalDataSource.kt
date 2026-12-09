@@ -7,8 +7,8 @@ import com.jvcs.tracky.features.project.domain.models.SubTaskInterval
 
 /**
  * Subtask intervals are written through their own endpoints, nested three levels deep under
- * `/api/projects/{projectId}/tasks/{taskId}/subtasks/{subTaskId}/intervals`. Reads come back nested
- * inside GET /api/projects, so there is deliberately no read method here.
+ * `/api/v1/projects/{projectId}/tasks/{taskId}/subtasks/{subTaskId}/intervals`. Reads come back nested
+ * inside GET /api/v1/projects, so there is deliberately no read method here.
  *
  * Every method takes [projectId] and [taskId] explicitly, unlike RemoteIntervalDataSource where
  * only the delete does. A SubTaskInterval carries its project and subtask ids but never its *task*

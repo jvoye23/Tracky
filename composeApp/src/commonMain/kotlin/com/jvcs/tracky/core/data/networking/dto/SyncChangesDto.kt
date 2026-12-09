@@ -3,9 +3,9 @@ package com.jvcs.tracky.core.data.networking.dto
 import kotlinx.serialization.Serializable
 
 /**
- * The response of `GET /api/sync/changes?since=<cursor>`.
+ * The response of `GET /api/v1/sync/changes?since=<cursor>`.
  *
- * See `Requirements/backend-delta-sync-api.md`. Two things differ from `GET /api/projects` and
+ * See `Requirements/backend-delta-sync-api.md`. Two things differ from `GET /api/v1/projects` and
  * both are deliberate:
  *
  * The collections are **flat, not nested**. A delta routinely carries a task whose project did not

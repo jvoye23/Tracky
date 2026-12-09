@@ -24,7 +24,7 @@ import kotlin.test.Test
 import kotlin.time.Instant
 
 /**
- * The statuses of `/api/timer/active` carry meaning, which is why this data source does not use
+ * The statuses of `/api/v1/timer/active` carry meaning, which is why this data source does not use
  * the shared `get`/`put`/`post` helpers: a `204` is an answer and a `409` has a body worth
  * reading. Those two are what this test is for.
  */

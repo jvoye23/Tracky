@@ -3,7 +3,7 @@ package com.jvcs.tracky.core.domain.sync
 /*
  * Decides, row by row, whether a pull from the server may overwrite what is already in Room.
  *
- * `GET /api/projects` returns the whole tree, so a plain server-wins upsert would quietly destroy
+ * `GET /api/v1/projects` returns the whole tree, so a plain server-wins upsert would quietly destroy
  * anything edited locally but not yet pushed — and then the queued push would send the server's own
  * stale row back, making the loss permanent.
  */

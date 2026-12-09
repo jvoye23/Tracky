@@ -34,7 +34,7 @@ internal class KtorEntitlementServiceTest {
             service(PRO_LIFETIME).refresh()
 
             assertThat(sent.map { it.method to it.path })
-                .isEqualTo(listOf(HttpMethod.Post to "/api/entitlement/refresh"))
+                .isEqualTo(listOf(HttpMethod.Post to "/api/v1/entitlement/refresh"))
         }
 
     @Test
@@ -79,7 +79,7 @@ internal class KtorEntitlementServiceTest {
         runTest {
             val result = service(PRO_LIFETIME).current()
 
-            assertThat(sent.map { it.method to it.path }).isEqualTo(listOf(HttpMethod.Get to "/api/entitlement"))
+            assertThat(sent.map { it.method to it.path }).isEqualTo(listOf(HttpMethod.Get to "/api/v1/entitlement"))
             assertThat(result).isEqualTo(Result.Success(true))
         }
 

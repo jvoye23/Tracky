@@ -2,7 +2,7 @@ package com.jvcs.tracky.core.data.networking
 
 import kotlinx.serialization.Serializable
 
-/** `PUT /api/timer/active`. */
+/** `PUT /api/v1/timer/active`. */
 @Serializable
 data class StartActiveTimerRequest(
     val intervalId: String,
@@ -14,6 +14,6 @@ data class StartActiveTimerRequest(
     val deviceId: String,
 )
 
-/** `POST /api/timer/active/stop`. Names the interval, because the stop is a compare-and-swap. */
+/** `POST /api/v1/timer/active/stop`. Names the interval, because the stop is a compare-and-swap. */
 @Serializable
 data class StopActiveTimerRequest(val intervalId: String, val endedAtUtc: String)

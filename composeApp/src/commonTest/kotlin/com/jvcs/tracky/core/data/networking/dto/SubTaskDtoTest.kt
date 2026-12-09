@@ -15,19 +15,19 @@ import kotlin.test.Test
 
 /**
  * Guards the wire contract for subtasks and subtask intervals against the documented server
- * response (Requirements/api/backend_documentation.md).
+ * response (tracky-shared-specs/docs/Documentation.md).
  *
  * The same trap TaskIntervalDtoTest exists for applies one level down, twice over: the server names
  * the ids `id`, `parentTaskId` and `parentSubTaskId` while the domain calls them
  * `projectSubTaskId`, `parentProjectTaskId` and `parentSubTaskId`. A mismatch makes every
- * `GET /api/projects` fail to decode the moment the first subtask is uploaded.
+ * `GET /api/v1/projects` fail to decode the moment the first subtask is uploaded.
  */
 class SubTaskDtoTest {
 
     // Mirrors the HttpClientFactory configuration, so this test fails for the same reasons the app would.
     private val json = Json { ignoreUnknownKeys = true }
 
-    // The tree from backend_documentation.md, trimmed to the levels this test is about.
+    // The tree from Documentation.md, trimmed to the levels this test is about.
     private val documentedTask =
         """
         {

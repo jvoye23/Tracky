@@ -614,7 +614,7 @@ class FakeRemoteProjectDataSource : RemoteProjectDataSource {
     val reorderCalls = mutableListOf<Map<String, Long>>()
     val reorderTimestamps = mutableListOf<Instant>()
 
-    /** What GET /api/projects hands back — the whole tree, tasks and intervals included. */
+    /** What GET /api/v1/projects hands back — the whole tree, tasks and intervals included. */
     var projectsToReturn: List<Project> = emptyList()
 
     /** So a test can assert the delta applier fell back to the full pull, or did not. */
@@ -669,7 +669,7 @@ class FakeRemoteTaskDataSource : RemoteTaskDataSource {
     /** "<projectId>/<taskId>" per call, so tests can assert the route was built from both ids. */
     val taskRoutes = mutableListOf<String>()
 
-    /** What GET /api/projects/{id}/tasks hands back — used by conflict resolution. */
+    /** What GET /api/v1/projects/{id}/tasks hands back — used by conflict resolution. */
     var tasksToReturn: List<ProjectTask> = emptyList()
 
     override suspend fun getTasksByProjectId(projectId: String): Result<List<ProjectTask>, DataError.Remote> =

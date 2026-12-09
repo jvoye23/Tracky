@@ -39,7 +39,7 @@ import kotlin.time.Instant
 
 /**
  * Subtasks sync through their own routes nested under the task, one level below where the task
- * repository works: `/api/projects/{projectId}/tasks/{taskId}/subtasks`. The offline-first rules
+ * repository works: `/api/v1/projects/{projectId}/tasks/{taskId}/subtasks`. The offline-first rules
  * are the task repository's, applied a level down — optimistic local write, queue on a failure the
  * server might yet accept, last-write-wins on a conflict.
  *
@@ -220,7 +220,7 @@ class OfflineFirstSubTaskRepository(
      * Takes the timer's transition to the server, or pushes the interval rows the old way when it
      * cannot go there.
      *
-     * One call replaces two pushes on the happy path. `PUT /api/timer/active` with
+     * One call replaces two pushes on the happy path. `PUT /api/v1/timer/active` with
      * `kind = sub_task` opens the enclosing task interval itself when the client names one it does
      * not have, at the same instant — verified against the deployed backend — and leaves it alone
      * when it is already open. Pushing both rows separately as well would only race that.

@@ -3,7 +3,7 @@ package com.jvcs.tracky.core.data.networking
 import kotlinx.serialization.Serializable
 
 /**
- * Body for POST /api/projects/{projectId}/tasks/{taskId}/subtasks.
+ * Body for POST /api/v1/projects/{projectId}/tasks/{taskId}/subtasks.
  *
  * [id] is the client-generated UUID Room already assigned, so the same subtask keeps one identity
  * on both sides and a replayed create is detectable as a 409 rather than landing twice.

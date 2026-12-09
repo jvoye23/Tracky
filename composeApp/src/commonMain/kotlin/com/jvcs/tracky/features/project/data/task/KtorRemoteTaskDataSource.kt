@@ -1,5 +1,6 @@
 package com.jvcs.tracky.features.project.data.task
 
+import com.jvcs.tracky.core.data.networking.API_PREFIX
 import com.jvcs.tracky.core.data.networking.CreateProjectTaskRequest
 import com.jvcs.tracky.core.data.networking.ReorderTasksRequest
 import com.jvcs.tracky.core.data.networking.UpdateProjectTaskRequest
@@ -26,7 +27,7 @@ class KtorRemoteTaskDataSource(private val httpClient: HttpClient) : RemoteTaskD
     override suspend fun getTasksByProjectId(projectId: String): Result<List<ProjectTask>, DataError.Remote> =
         httpClient
             .get<List<ProjectTaskDto>>(
-                route = "/api/projects/$projectId/tasks",
+                route = "$API_PREFIX/projects/$projectId/tasks",
             ).map {
                 it.map { projectTaskDto -> projectTaskDto.toProjectTask(projectId) }
             }
@@ -37,7 +38,7 @@ class KtorRemoteTaskDataSource(private val httpClient: HttpClient) : RemoteTaskD
     ): Result<ProjectTask, DataError.Remote> =
         httpClient
             .post<CreateProjectTaskRequest, ProjectTaskDto>(
-                route = "/api/projects/$projectId/tasks",
+                route = "$API_PREFIX/projects/$projectId/tasks",
                 body = task.toCreateProjectTaskRequest(),
             ).map { it.toProjectTask(projectId) }
 
@@ -47,13 +48,13 @@ class KtorRemoteTaskDataSource(private val httpClient: HttpClient) : RemoteTaskD
     ): Result<ProjectTask, DataError.Remote> =
         httpClient
             .put<UpdateProjectTaskRequest, ProjectTaskDto>(
-                route = "/api/projects/$projectId/tasks/${task.projectTaskId}",
+                route = "$API_PREFIX/projects/$projectId/tasks/${task.projectTaskId}",
                 body = task.toUpdateProjectTaskRequest(),
             ).map { it.toProjectTask(projectId) }
 
     override suspend fun deleteTask(projectId: String, taskId: String): EmptyResult<DataError.Remote> =
         httpClient.delete(
-            route = "/api/projects/$projectId/tasks/$taskId",
+            route = "$API_PREFIX/projects/$projectId/tasks/$taskId",
         )
 
     // One request for the whole sort gesture. The endpoint answers 204, so nothing comes back that
@@ -64,7 +65,7 @@ class KtorRemoteTaskDataSource(private val httpClient: HttpClient) : RemoteTaskD
         updatedAt: Instant,
     ): EmptyResult<DataError.Remote> =
         httpClient.put<ReorderTasksRequest, Unit>(
-            route = "/api/projects/$projectId/tasks/sort",
+            route = "$API_PREFIX/projects/$projectId/tasks/sort",
             body =
                 ReorderTasksRequest(
                     updatedAtUtc = updatedAt.toString(),

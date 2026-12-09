@@ -102,7 +102,7 @@ internal class OfflineFirstTaskRepositoryTest {
 
     /**
      * The gate this refactor exists for: a task whose project was created offline has no
-     * `/api/projects/{projectId}` to hang off, so it must not spend a request to find that out.
+     * `/api/v1/projects/{projectId}` to hang off, so it must not spend a request to find that out.
      */
     @Test
     fun upsertProjectTask_queuesWithoutCallingTheServer_whenTheProjectIsStillPendingCreate() =

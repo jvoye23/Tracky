@@ -61,7 +61,7 @@ class HttpClientFactory(private val trackyLogger: TrackyLogger, private val sess
 
     private fun BearerAuthConfig.loadAndRefreshFromSession() {
         sendWithoutRequest { request ->
-            !request.url.buildString().contains("/api/auth/")
+            !request.url.buildString().contains("$API_PREFIX/auth/")
         }
         loadTokens {
             sessionStorage.observeAuthInfo().firstOrNull()?.let {
@@ -76,10 +76,10 @@ class HttpClientFactory(private val trackyLogger: TrackyLogger, private val sess
 
     /** Trades the stored refresh token for new tokens. Null, with the session cleared, when it can't. */
     private suspend fun RefreshTokensParams.refreshSession(): BearerTokens? {
-        // Never refresh on 401 from /api/auth/* (e.g. wrong password on login)
+        // Never refresh on 401 from /api/v1/auth/* (e.g. wrong password on login)
         // — otherwise this would loop indefinitely.
         if (response.call.request.url.encodedPath
-                .startsWith("/api/auth/")
+                .startsWith("$API_PREFIX/auth/")
         ) {
             return null
         }
@@ -93,7 +93,7 @@ class HttpClientFactory(private val trackyLogger: TrackyLogger, private val sess
         var bearerTokens: BearerTokens? = null
         client
             .post<RefreshRequest, AuthInfoDto>(
-                route = "/api/auth/refresh",
+                route = "$API_PREFIX/auth/refresh",
                 body = RefreshRequest(refreshToken = authInfo.refreshToken),
                 builder = { markAsRefreshTokenRequest() },
             ).onSuccess { newAuthInfo ->

@@ -22,13 +22,13 @@ internal class RealtimeUrlTest {
     fun httpsBecomesWss() {
         assertThat(
             realtimeUrl("https://tracky.jv-coding-solutions.com:443"),
-        ).isEqualTo("wss://tracky.jv-coding-solutions.com/api/realtime")
+        ).isEqualTo("wss://tracky.jv-coding-solutions.com/api/v1/realtime")
     }
 
     /** 443 is wss's default and drops out; a dev port is not and must survive. */
     @Test
     fun aNonDefaultPortSurvives() {
-        assertThat(realtimeUrl("http://localhost:8080")).isEqualTo("ws://localhost:8080/api/realtime")
+        assertThat(realtimeUrl("http://localhost:8080")).isEqualTo("ws://localhost:8080/api/v1/realtime")
     }
 
     /**
@@ -49,7 +49,7 @@ internal class RealtimeUrlTest {
 
     @Test
     fun aBasePathOnTheRestUrlIsReplacedNotAppended() {
-        assertThat(realtimeUrl("https://example.com/api/v1")).isEqualTo("wss://example.com/api/realtime")
+        assertThat(realtimeUrl("https://example.com/api/v1")).isEqualTo("wss://example.com/api/v1/realtime")
     }
 }
 

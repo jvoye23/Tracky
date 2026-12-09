@@ -4,7 +4,7 @@ import com.jvcs.tracky.core.data.networking.dto.TaskSortOrderDto
 import kotlinx.serialization.Serializable
 
 /**
- * Body of PUT /api/projects/{projectId}/tasks/sort and of the subtask route one level down.
+ * Body of PUT /api/v1/projects/{projectId}/tasks/sort and of the subtask route one level down.
  *
  * The shape is [ReorderProjectsRequest]'s, with the parent in the path rather than in the body, so
  * one type serves both levels. Like the project one it carries only the rows whose index actually

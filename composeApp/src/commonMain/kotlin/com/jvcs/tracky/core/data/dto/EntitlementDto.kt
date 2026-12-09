@@ -2,7 +2,7 @@ package com.jvcs.tracky.core.data.dto
 
 import kotlinx.serialization.Serializable
 
-/** The entitlement block of `GET /api/entitlement` and `POST /api/entitlement/refresh`. */
+/** The entitlement block of `GET /api/v1/entitlement` and `POST /api/v1/entitlement/refresh`. */
 @Serializable
 data class EntitlementDto(
     val entitlement: String,

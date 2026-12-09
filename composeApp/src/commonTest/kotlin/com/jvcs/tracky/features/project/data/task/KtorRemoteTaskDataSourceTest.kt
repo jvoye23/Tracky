@@ -44,10 +44,10 @@ internal class KtorRemoteTaskDataSourceTest {
             assertThat(dataSource.deleteTask("p1", "t1")).isEqualTo(Result.Success(Unit))
             assertThat(sent.map { it.method to it.path }).isEqualTo(
                 listOf(
-                    HttpMethod.Get to "/api/projects/p1/tasks",
-                    HttpMethod.Post to "/api/projects/p1/tasks",
-                    HttpMethod.Put to "/api/projects/p1/tasks/t1",
-                    HttpMethod.Delete to "/api/projects/p1/tasks/t1",
+                    HttpMethod.Get to "/api/v1/projects/p1/tasks",
+                    HttpMethod.Post to "/api/v1/projects/p1/tasks",
+                    HttpMethod.Put to "/api/v1/projects/p1/tasks/t1",
+                    HttpMethod.Delete to "/api/v1/projects/p1/tasks/t1",
                 ),
             )
         }
@@ -63,7 +63,7 @@ internal class KtorRemoteTaskDataSourceTest {
                 )
 
             assertThat(result).isEqualTo(Result.Success(Unit))
-            assertThat(sent.single().path).isEqualTo("/api/projects/p1/tasks/sort")
+            assertThat(sent.single().path).isEqualTo("/api/v1/projects/p1/tasks/sort")
             assertThat(sent.single().body).contains("\"id\":\"t2\"")
         }
 

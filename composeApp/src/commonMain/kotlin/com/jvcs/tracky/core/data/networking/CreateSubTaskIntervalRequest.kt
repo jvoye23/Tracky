@@ -3,7 +3,7 @@ package com.jvcs.tracky.core.data.networking
 import kotlinx.serialization.Serializable
 
 /**
- * Body for POST /api/projects/{projectId}/tasks/{taskId}/subtasks/{subTaskId}/intervals.
+ * Body for POST /api/v1/projects/{projectId}/tasks/{taskId}/subtasks/{subTaskId}/intervals.
  *
  * A null [endDateTimeUtc] means the interval is still open (the timer is running).
  *
