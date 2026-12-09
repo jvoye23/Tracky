@@ -6,6 +6,7 @@ import com.jvcs.tracky.core.data.networking.CreateSubTaskRequest
 import com.jvcs.tracky.core.data.networking.UpdateSubTaskRequest
 import com.jvcs.tracky.core.database.entity.ProjectSubTaskEntity
 import com.jvcs.tracky.core.database.relation.SubTaskWithIntervals
+import com.jvcs.tracky.features.project.domain.interval.closedDurationMillis
 import com.jvcs.tracky.features.project.domain.models.ProjectSubTask
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
@@ -26,8 +27,14 @@ fun ProjectSubTaskEntity.toProjectSubTask(): ProjectSubTask =
         sortIndex = sortIndex,
     )
 
-fun SubTaskWithIntervals.toProjectSubTask(): ProjectSubTask =
-    subTask.toProjectSubTask().copy(subTaskIntervals = intervals.map { it.toSubTaskInterval() })
+fun SubTaskWithIntervals.toProjectSubTask(): ProjectSubTask {
+    val subTaskIntervals = intervals.map { it.toSubTaskInterval() }
+    // Derived, not the row column: see closedDurationMillis.
+    return subTask.toProjectSubTask().copy(
+        durationMillis = subTaskIntervals.closedDurationMillis(),
+        subTaskIntervals = subTaskIntervals,
+    )
+}
 
 fun ProjectSubTask.toProjectSubTaskEntity(): ProjectSubTaskEntity =
     ProjectSubTaskEntity(

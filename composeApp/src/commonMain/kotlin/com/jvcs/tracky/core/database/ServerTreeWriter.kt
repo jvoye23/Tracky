@@ -105,6 +105,20 @@ class ServerTreeWriter(private val database: TrackyDatabase) {
         mergeIntervals(tree.intervals, pendingIntervalIds)
         mergeSubTasks(tree.subTasks)
         mergeSubTaskIntervals(tree.subTaskIntervals, pendingIntervalIds)
+        recomputeTotals(tree)
+    }
+
+    /**
+     * Resets the cached total of every task and subtask this merge touched to the sum of its
+     * closed intervals (ADR 0006). A server row that won last-write-wins may carry a stale total,
+     * and an interval the server closed is banked nowhere else, so both cases end here. Ids whose
+     * row was skipped are a no-op: the UPDATE matches nothing.
+     */
+    private suspend fun recomputeTotals(tree: ServerTreeRows) {
+        val taskIds = tree.tasks.map { it.projectTaskId } + tree.intervals.map { it.parentTaskId }
+        val subTaskIds = tree.subTasks.map { it.projectSubTaskId } + tree.subTaskIntervals.map { it.parentSubTaskId }
+        taskIds.distinct().forEach { database.taskDao.recomputeTaskDuration(it) }
+        subTaskIds.distinct().forEach { database.subTaskDao.recomputeSubTaskDuration(it) }
     }
 
     private suspend fun mergeProjects(projects: List<ProjectEntity>) {
@@ -196,17 +210,23 @@ class ServerTreeWriter(private val database: TrackyDatabase) {
 
     private suspend fun delete(deletions: ServerTombstones) {
         val pending = database.pendingSyncDao.getAllPendingEntityIds().toSet()
+        val intervalIds = deletions.intervalIds.filterNot { it in pending }
+        val subTaskIntervalIds = deletions.subTaskIntervalIds.filterNot { it in pending }
+        // Read the parents first: once a closed interval is gone, its time must leave the cached
+        // total too (ADR 0006). A task interval also cascades to the subtask intervals under it.
+        val taskIds = intervalIds.mapNotNull { database.taskIntervalDao.getIntervalById(it)?.parentTaskId }
+        val subTaskIds =
+            subTaskIntervalIds.mapNotNull { database.subTaskIntervalDao.getSubTaskIntervalById(it)?.parentSubTaskId } +
+                database.subTaskIntervalDao.getSubTaskIdsUnderTaskIntervals(intervalIds)
 
         deletions.projectIds.forEach { if (it !in pending) database.projectDao.deleteProject(it) }
         deletions.taskIds.forEach { if (it !in pending) database.taskDao.deleteProjectTask(it) }
-        deletions.intervalIds.forEach { if (it !in pending) database.taskIntervalDao.deleteTaskInterval(it) }
+        intervalIds.forEach { database.taskIntervalDao.deleteTaskInterval(it) }
         deletions.subTaskIds.forEach { if (it !in pending) database.subTaskDao.deleteProjectSubTask(it) }
-        deletions.subTaskIntervalIds.forEach {
-            if (it !in
-                pending
-            ) {
-                database.subTaskIntervalDao.deleteSubTaskInterval(it)
-            }
-        }
+        subTaskIntervalIds.forEach { database.subTaskIntervalDao.deleteSubTaskInterval(it) }
+
+        // A parent deleted above is a no-op here: the UPDATE matches nothing.
+        taskIds.distinct().forEach { database.taskDao.recomputeTaskDuration(it) }
+        subTaskIds.distinct().forEach { database.subTaskDao.recomputeSubTaskDuration(it) }
     }
 }

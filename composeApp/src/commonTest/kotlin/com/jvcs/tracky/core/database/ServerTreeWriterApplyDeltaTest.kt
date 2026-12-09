@@ -7,7 +7,9 @@ import assertk.assertions.isNull
 import com.jvcs.tracky.core.database.dao.ProjectDao
 import com.jvcs.tracky.core.database.entity.PendingSyncEntity
 import com.jvcs.tracky.core.database.entity.ProjectEntity
+import com.jvcs.tracky.core.database.entity.ProjectSubTaskEntity
 import com.jvcs.tracky.core.database.entity.ProjectTaskEntity
+import com.jvcs.tracky.core.database.entity.SubTaskIntervalEntity
 import com.jvcs.tracky.core.database.entity.TaskIntervalEntity
 import kotlinx.coroutines.runBlocking
 import kotlin.test.AfterTest
@@ -200,5 +202,58 @@ class ServerTreeWriterApplyDeltaTest {
 
             assertThat(db.taskIntervalDao.getIntervalById("i1")).isNull()
             assertThat(db.taskDao.getTaskById("t1")?.projectTaskId).isEqualTo("t1")
+        }
+
+    // ---- The cached total (ADR 0006) --------------------------------------------------------
+
+    private suspend fun seedSubTaskInterval(id: String, taskIntervalId: String) {
+        db.subTaskDao.upsertProjectSubTask(
+            ProjectSubTaskEntity("s1", "t1", "p1", "sub", null, 0, false, 0, null, false, null),
+        )
+        db.subTaskIntervalDao.upsertSubTaskInterval(
+            SubTaskIntervalEntity(id, "s1", taskIntervalId, "p1", 0, 1_000, 1_000),
+        )
+    }
+
+    @Test
+    fun aDeletedIntervalLeavesItsTasksTotal() =
+        runBlocking {
+            seedTree()
+            db.taskIntervalDao.upsertTaskInterval(intervalEntity("i2"))
+            db.taskDao.recomputeTaskDuration("t1")
+
+            applyDeletions(intervals = listOf("i1"))
+
+            val task = db.taskDao.getTaskById("t1")!!
+            assertThat(task.durationMillis).isEqualTo(1_000L)
+            // Derived, so not an edit.
+            assertThat(task.updatedAtEpochMs).isNull()
+        }
+
+    @Test
+    fun aDeletedSubTaskIntervalLeavesItsSubTasksTotal() =
+        runBlocking {
+            seedTree()
+            seedSubTaskInterval("si1", "i1")
+            db.subTaskDao.recomputeSubTaskDuration("s1")
+
+            writer.applyDelta(ServerTreeRows(), ServerTombstones(subTaskIntervalIds = listOf("si1")))
+
+            assertThat(db.subTaskDao.getSubTaskById("s1")!!.durationMillis).isEqualTo(0L)
+        }
+
+    @Test
+    fun aDeletedTaskIntervalAlsoLeavesTheSubTaskTotalItCascadedInto() =
+        runBlocking {
+            seedTree()
+            seedSubTaskInterval("si1", "i1")
+            db.subTaskDao.recomputeSubTaskDuration("s1")
+
+            // Only the task interval is tombstoned; the cascade removes si1 under it.
+            applyDeletions(intervals = listOf("i1"))
+
+            assertThat(db.subTaskIntervalDao.getSubTaskIntervalById("si1")).isNull()
+            assertThat(db.subTaskDao.getSubTaskById("s1")!!.durationMillis).isEqualTo(0L)
+            assertThat(db.taskDao.getTaskById("t1")!!.durationMillis).isEqualTo(0L)
         }
 }

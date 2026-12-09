@@ -263,10 +263,10 @@ class OfflineFirstTaskRepository(
     /**
      * Stops a timer another device started, without banking anything locally.
      *
-     * **`localTaskDataSource.stopTask` is deliberately not called.** It is what adds the interval's
-     * duration to the task (`ProjectDao.addTaskDuration`), and the server's task row already
-     * carries a foreign timer's time — adding it again here would charge the user twice for the
-     * same minutes. The echo closes the interval, and the duration arrives with the task row.
+     * **`localTaskDataSource.stopTask` is deliberately not called.** The server closes the interval,
+     * and its echo is what this device records: closing it here too would write a second end
+     * instant that could disagree with the server's. The task's total is recomputed from the
+     * closed interval when the echo is merged (ADR 0006).
      *
      * The end instant is the server-corrected clock rather than this device's. `startedAt` came
      * from the other device, so subtracting a skewed local `now` from it is exactly the error

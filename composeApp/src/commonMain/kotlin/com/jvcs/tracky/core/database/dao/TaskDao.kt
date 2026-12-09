@@ -36,10 +36,16 @@ interface TaskDao {
     @Query("UPDATE project_tasks SET isTimerRunning = :isRunning WHERE projectTaskId = :sessionId")
     suspend fun updateSessionTimerStatus(sessionId: String, isRunning: Boolean)
 
+    /**
+     * Resets the cached total to [getBankedTaskDuration]'s sum (ADR 0006). Recomputed, never
+     * incremented, so it cannot drift from the intervals; `updatedAtEpochMs` is left alone because
+     * a derived value is not an edit and must not beat a real one in last-write-wins.
+     */
     @Query(
-        "UPDATE project_tasks SET durationMillis = durationMillis + :additionalDuration WHERE projectTaskId = :taskId",
+        "UPDATE project_tasks SET durationMillis = (SELECT COALESCE(SUM(durationMillis), 0) FROM task_intervals " +
+            "WHERE parentTaskId = :taskId AND endDateTimeEpochMs IS NOT NULL) WHERE projectTaskId = :taskId",
     )
-    suspend fun addTaskDuration(taskId: String, additionalDuration: Long)
+    suspend fun recomputeTaskDuration(taskId: String)
 
     @Query("UPDATE project_tasks SET title = :title WHERE projectTaskId = :taskId")
     suspend fun updateTaskTitle(taskId: String, title: String)

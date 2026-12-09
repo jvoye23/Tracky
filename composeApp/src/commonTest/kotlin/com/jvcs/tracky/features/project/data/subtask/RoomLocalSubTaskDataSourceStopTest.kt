@@ -10,6 +10,7 @@ import com.jvcs.tracky.core.database.TrackyDatabase
 import com.jvcs.tracky.core.database.entity.ProjectEntity
 import com.jvcs.tracky.core.database.entity.ProjectSubTaskEntity
 import com.jvcs.tracky.core.database.entity.ProjectTaskEntity
+import com.jvcs.tracky.core.database.entity.SubTaskIntervalEntity
 import com.jvcs.tracky.core.database.entity.TaskIntervalEntity
 import com.jvcs.tracky.core.database.inMemoryTrackyDatabase
 import com.jvcs.tracky.core.domain.device.FakeDeviceIdProvider
@@ -175,6 +176,49 @@ internal class RoomLocalSubTaskDataSourceStopTest {
 
             assertThat(db.taskIntervalDao.getOpenIntervalBySessionId("t1")).isNotNull()
             assertThat(taskIsRunning()).isTrue()
+        }
+
+    /**
+     * Seeds an 81 s interval on both levels that the stored totals never banked, the drift seen
+     * on a device. A stop has to land on the intervals' sum, not on the drifted total plus the stop.
+     */
+    private suspend fun seedDriftedHistory() {
+        db.taskIntervalDao.upsertTaskInterval(TaskIntervalEntity("i-old", "t1", "p1", 0, 81_000, 81_000))
+        db.subTaskIntervalDao.upsertSubTaskInterval(
+            SubTaskIntervalEntity("si-old", "s1", "i-old", "p1", 0, 81_000, 81_000),
+        )
+        timeProvider.now = Instant.fromEpochMilliseconds(100_000)
+    }
+
+    @Test
+    fun aSubTaskStopLeavesBothTotalsEqualToTheirClosedIntervals_evenAfterDrift() =
+        runBlocking {
+            seed("s1")
+            seedDriftedHistory()
+            subTasks.startSubTask("s1")
+            timeProvider.now = Instant.fromEpochMilliseconds(160_000)
+
+            subTasks.stopSubTask("s1")
+
+            assertThat(db.subTaskDao.getSubTaskById("s1")!!.durationMillis).isEqualTo(141_000L)
+            assertThat(db.taskDao.getTaskById("t1")!!.durationMillis).isEqualTo(141_000L)
+            // A derived total is not an edit, so it must not win last-write-wins over a real one.
+            assertThat(db.subTaskDao.getSubTaskById("s1")!!.updatedAtEpochMs).isNull()
+            assertThat(db.taskDao.getTaskById("t1")!!.updatedAtEpochMs).isNull()
+        }
+
+    @Test
+    fun aTaskStopLeavesBothTotalsEqualToTheirClosedIntervals_evenAfterDrift() =
+        runBlocking {
+            seed("s1")
+            seedDriftedHistory()
+            subTasks.startSubTask("s1")
+            timeProvider.now = Instant.fromEpochMilliseconds(160_000)
+
+            tasks.stopTask("t1")
+
+            assertThat(db.subTaskDao.getSubTaskById("s1")!!.durationMillis).isEqualTo(141_000L)
+            assertThat(db.taskDao.getTaskById("t1")!!.durationMillis).isEqualTo(141_000L)
         }
 
     @Test

@@ -32,10 +32,13 @@ interface SubTaskDao {
     @Query("UPDATE project_sub_tasks SET isTimerRunning = :isRunning WHERE projectSubTaskId = :subTaskId")
     suspend fun updateSubTaskTimerStatus(subTaskId: String, isRunning: Boolean)
 
+    /** The subtask twin of [TaskDao.recomputeTaskDuration]. */
     @Query(
-        "UPDATE project_sub_tasks SET durationMillis = COALESCE(durationMillis, 0) + :additionalDuration WHERE projectSubTaskId = :subTaskId",
+        "UPDATE project_sub_tasks SET durationMillis = (SELECT COALESCE(SUM(durationMillis), 0) " +
+            "FROM sub_task_intervals WHERE parentSubTaskId = :subTaskId AND endDateTimeEpochMs IS NOT NULL) " +
+            "WHERE projectSubTaskId = :subTaskId",
     )
-    suspend fun addSubTaskDuration(subTaskId: String, additionalDuration: Long)
+    suspend fun recomputeSubTaskDuration(subTaskId: String)
 
     /** The subtask twin of [getBankedTaskDuration]; `parentSubTaskId` is indexed too. */
     @Query(
