@@ -138,6 +138,7 @@
     <string name="error_invalid_username">Username must be between 3 and 20 characters.</string>
     <string name="error_invalid_password">Password must be at least 8 characters with uppercase, lowercase, digit, and special character.</string>
     <string name="error_account_exists">An account with that email or username already exists.</string>
+    <string name="error_username_taken">Username is not available. Please choose a different one.</string>
     <string name="error_reset_password_token_invalid">The reset password link is not valid or has expired.</string>
     <string name="error_same_password">The new password can't be the same as the old one.</string>
 

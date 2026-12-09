@@ -5,6 +5,7 @@ import com.jvcs.tracky.core.data.dto.requests.RefreshRequest
 import com.jvcs.tracky.core.data.mappers.toDomain
 import com.jvcs.tracky.core.domain.auth.SessionStorage
 import com.jvcs.tracky.core.domain.logging.TrackyLogger
+import com.jvcs.tracky.core.domain.util.DataError
 import com.jvcs.tracky.core.domain.util.onFailure
 import com.jvcs.tracky.core.domain.util.onSuccess
 import io.ktor.client.HttpClient
@@ -104,9 +105,22 @@ class HttpClientFactory(private val trackyLogger: TrackyLogger, private val sess
                         accessToken = newAuthInfo.accessToken,
                         refreshToken = newAuthInfo.refreshToken,
                     )
-            }.onFailure {
-                sessionStorage.set(null)
+            }.onFailure { error ->
+                // Only a refresh token the server rejected ends the session. A 429 (refresh is rate
+                // limited in v1), a 5xx or a lost connection says nothing about the token, which is
+                // rotated on success only and so is still good: fail this one request and let the
+                // next one try again rather than sign the user out.
+                if (error in SESSION_ENDING_ERRORS) sessionStorage.set(null)
             }
         return bearerTokens
+    }
+
+    private companion object {
+        val SESSION_ENDING_ERRORS =
+            setOf(
+                DataError.Remote.UNAUTHORIZED,
+                DataError.Remote.BAD_REQUEST,
+                DataError.Remote.LINK_TOKEN_INVALID,
+            )
     }
 }

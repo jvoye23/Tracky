@@ -93,6 +93,14 @@ internal class ResetPasswordViewModelTest {
         }
 
     @Test
+    fun anUnknownUsedOrExpiredV1LinkIsNamedAsInvalid() =
+        runTest(dispatcher) {
+            // INVALID_RESET_TOKEN, RESET_TOKEN_ALREADY_USED and RESET_TOKEN_EXPIRED all arrive as this.
+            assertThat(submitFailingWith(DataError.Remote.LINK_TOKEN_INVALID).state.value.errorText)
+                .isEqualTo(UiText.Resource(Res.string.error_reset_password_token_invalid))
+        }
+
+    @Test
     fun reusingTheOldPasswordIsNamedAsSuch() =
         runTest(dispatcher) {
             assertThat(submitFailingWith(DataError.Remote.CONFLICT).state.value.errorText)
