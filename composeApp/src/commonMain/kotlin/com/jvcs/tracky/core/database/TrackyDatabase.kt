@@ -33,7 +33,7 @@ import com.jvcs.tracky.core.database.entity.TaskIntervalEntity
         PendingSyncEntity::class,
         StrandedIntervalEntity::class,
     ],
-    version = 19,
+    version = 20,
 )
 @ConstructedBy(TrackyDatabaseConstructor::class)
 abstract class TrackyDatabase : RoomDatabase() {
@@ -739,6 +739,28 @@ abstract class TrackyDatabase : RoomDatabase() {
                     // device's own crashed timers look foreign and unrecoverable.
                     connection.execSQL("ALTER TABLE task_intervals ADD COLUMN startedByDeviceId TEXT")
                     connection.execSQL("ALTER TABLE sub_task_intervals ADD COLUMN startedByDeviceId TEXT")
+                }
+            }
+
+        val MIGRATION_19_20 =
+            object : Migration(19, 20) {
+                override fun migrate(connection: SQLiteConnection) {
+                    // Data only, no schema change (ADR 0006). The stored totals were running sums that
+                    // drifted from the intervals: a stop path that banked locally but never pushed, a
+                    // server echo that closed an interval without banking it, a stale server row that
+                    // won last-write-wins. Each total becomes the sum of its closed intervals, the one
+                    // definition the app now reads and keeps. No interval is touched, and no
+                    // updatedAtEpochMs moves: a derived value is not an edit.
+                    connection.execSQL(
+                        "UPDATE project_tasks SET durationMillis = (SELECT COALESCE(SUM(durationMillis), 0) " +
+                            "FROM task_intervals WHERE parentTaskId = project_tasks.projectTaskId " +
+                            "AND endDateTimeEpochMs IS NOT NULL)",
+                    )
+                    connection.execSQL(
+                        "UPDATE project_sub_tasks SET durationMillis = (SELECT COALESCE(SUM(durationMillis), 0) " +
+                            "FROM sub_task_intervals WHERE parentSubTaskId = project_sub_tasks.projectSubTaskId " +
+                            "AND endDateTimeEpochMs IS NOT NULL)",
+                    )
                 }
             }
     }

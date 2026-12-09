@@ -410,6 +410,7 @@ val coreDataModule =
                     TrackyDatabase.MIGRATION_16_17,
                     TrackyDatabase.MIGRATION_17_18,
                     TrackyDatabase.MIGRATION_18_19,
+                    TrackyDatabase.MIGRATION_19_20,
                 ).setDriver(BundledSQLiteDriver())
                 // Single connection (no WAL reader pool). The reactive sync (ProjectSyncManager) does
                 // bulk writes on AppScope concurrently with the timer's interval writes; the bundled
