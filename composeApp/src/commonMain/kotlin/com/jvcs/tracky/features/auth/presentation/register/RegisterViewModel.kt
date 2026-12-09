@@ -30,6 +30,7 @@ import tracky.composeapp.generated.resources.error_account_exists
 import tracky.composeapp.generated.resources.error_invalid_email
 import tracky.composeapp.generated.resources.error_invalid_name
 import tracky.composeapp.generated.resources.error_invalid_password
+import tracky.composeapp.generated.resources.error_username_taken
 import tracky.composeapp.generated.resources.passwords_do_not_match
 import tracky.composeapp.generated.resources.terms_required
 
@@ -215,7 +216,12 @@ class RegisterViewModel(
                 }.onFailure { error ->
                     val errorMessage =
                         when (error) {
-                            DataError.Remote.CONFLICT -> UiText.Resource(Res.string.error_account_exists)
+                            DataError.Remote.CONFLICT,
+                            DataError.Remote.EMAIL_ALREADY_IN_USE,
+                            -> UiText.Resource(Res.string.error_account_exists)
+
+                            DataError.Remote.USERNAME_ALREADY_IN_USE -> UiText.Resource(Res.string.error_username_taken)
+
                             else -> error.toUiText()
                         }
                     _state.update { it.copy(registrationError = errorMessage, isRegistering = false) }

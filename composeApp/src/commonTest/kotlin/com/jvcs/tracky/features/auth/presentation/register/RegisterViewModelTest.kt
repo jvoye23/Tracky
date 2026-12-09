@@ -29,6 +29,7 @@ import tracky.composeapp.generated.resources.error_account_exists
 import tracky.composeapp.generated.resources.error_invalid_email
 import tracky.composeapp.generated.resources.error_invalid_name
 import tracky.composeapp.generated.resources.error_invalid_password
+import tracky.composeapp.generated.resources.error_username_taken
 import tracky.composeapp.generated.resources.passwords_do_not_match
 import tracky.composeapp.generated.resources.terms_required
 import kotlin.test.AfterTest
@@ -159,6 +160,35 @@ internal class RegisterViewModelTest {
 
             assertThat(authService.registerCalls)
                 .containsExactly(Triple("ada@example.com", "Ada Lovelace", VALID_PASSWORD))
+            assertThat(viewModel.state.value.isRegistering).isFalse()
+        }
+
+    @Test
+    fun aTakenEmailIsNamedAsAnExistingAccount() =
+        runTest(dispatcher) {
+            authService.registerResult = Result.Error(DataError.Remote.EMAIL_ALREADY_IN_USE)
+            val viewModel = viewModel()
+            fillIn(viewModel)
+
+            viewModel.onAction(RegisterAction.OnRegisterClick)
+            advanceUntilIdle()
+
+            assertThat(viewModel.state.value.registrationError)
+                .isEqualTo(UiText.Resource(Res.string.error_account_exists))
+        }
+
+    @Test
+    fun aTakenUsernameAsksForADifferentOne() =
+        runTest(dispatcher) {
+            authService.registerResult = Result.Error(DataError.Remote.USERNAME_ALREADY_IN_USE)
+            val viewModel = viewModel()
+            fillIn(viewModel)
+
+            viewModel.onAction(RegisterAction.OnRegisterClick)
+            advanceUntilIdle()
+
+            assertThat(viewModel.state.value.registrationError)
+                .isEqualTo(UiText.Resource(Res.string.error_username_taken))
             assertThat(viewModel.state.value.isRegistering).isFalse()
         }
 

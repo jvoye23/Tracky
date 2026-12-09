@@ -84,7 +84,9 @@ class ResetPasswordViewModel(private val authService: AuthService, private val t
                 }.onFailure { error ->
                     val errorMessage =
                         when (error) {
-                            DataError.Remote.UNAUTHORIZED -> {
+                            DataError.Remote.UNAUTHORIZED,
+                            DataError.Remote.LINK_TOKEN_INVALID,
+                            -> {
                                 UiText.Resource(
                                     Res.string.error_reset_password_token_invalid,
                                 )
