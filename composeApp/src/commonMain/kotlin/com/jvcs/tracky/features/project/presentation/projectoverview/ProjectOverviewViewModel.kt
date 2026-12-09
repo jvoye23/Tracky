@@ -25,7 +25,6 @@ import com.jvcs.tracky.core.domain.util.EmptyResult
 import com.jvcs.tracky.core.domain.util.Result
 import com.jvcs.tracky.core.domain.util.TimeManager
 import com.jvcs.tracky.core.domain.util.TimeProvider
-import com.jvcs.tracky.core.domain.util.TimerState
 import com.jvcs.tracky.core.domain.util.onFailure
 import com.jvcs.tracky.core.domain.util.onSuccess
 import com.jvcs.tracky.designsystem.theme.defaultProjectColor
@@ -39,6 +38,7 @@ import com.jvcs.tracky.features.project.domain.project.ProjectRepository
 import com.jvcs.tracky.features.project.domain.project.sortedByCustomOrder
 import com.jvcs.tracky.features.project.presentation.mappers.toProjectUi
 import com.jvcs.tracky.features.project.presentation.models.ProjectUi
+import com.jvcs.tracky.features.project.presentation.models.withTimerStates
 import com.jvcs.tracky.features.project.presentation.util.toUiText
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
@@ -603,13 +603,9 @@ class ProjectOverviewViewModel(
             timeManager.taskStates,
             _sortOption,
         ) { projects, activeTimers, sortOption ->
-            val runningTimer =
-                activeTimers.entries
-                    .firstOrNull { it.value.isRunning }
-                    ?.let { it.key to it.value }
             projects
                 .sortedForOption(sortOption)
-                .map { it.toProjectUi().withRunningTimer(runningTimer) } to sortOption
+                .map { it.toProjectUi().withTimerStates(activeTimers) } to sortOption
         }.onEach { (uiProjects, sortOption) ->
             val sortChanged = _state.value.sortOption != sortOption
             val adoptSourceOrder = sortChanged || !reorderInFlight
@@ -625,25 +621,6 @@ class ProjectOverviewViewModel(
                 reorderInFlight = false
             }
         }.launchIn(viewModelScope)
-    }
-
-    private fun ProjectUi.withRunningTimer(runningTimer: Pair<String, TimerState>?): ProjectUi {
-        if (runningTimer == null) return this
-        val (runningTaskId, timerState) = runningTimer
-        if (projectTasks?.none { it.projectTaskId == runningTaskId } == true) return this
-
-        val updatedTasks =
-            projectTasks?.map { task ->
-                if (task.projectTaskId == runningTaskId) {
-                    task.copy(
-                        durationMillis = timerState.totalDuration.inWholeMilliseconds,
-                        isTimerRunning = true,
-                    )
-                } else {
-                    task
-                }
-            }
-        return copy(projectTasks = updatedTasks)
     }
 
     private fun addProject(projectTitle: String) {

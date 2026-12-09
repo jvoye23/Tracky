@@ -45,7 +45,7 @@ class RoomLocalProjectDataSource(private val projectDao: ProjectDao, private val
 
     override fun getActiveProjects(): Flow<List<Project>> =
         combine(
-            projectTreeDao.getActiveProjectsWithTasks(),
+            projectTreeDao.getActiveProjectsWithTaskTree(),
             projectTreeDao.observeLastTrackedEnds(),
         ) { list, lastTracked -> list.toProjects(lastTracked) }
 
