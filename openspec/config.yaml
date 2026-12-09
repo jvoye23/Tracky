@@ -14,7 +14,7 @@ context: |
     The specs in openspec/specs/ cover backend behavior only.
 
 rules:
-    proposals:
+    proposal:
         - List every shared-spec requirement this change implements or depends on with its spec ID and requirement name
     specs:
         - Never copy a shared requirement into this repo, but reference by spec ID and requirement name
