@@ -115,7 +115,7 @@ Verify each group with:
 
 ## 5. Integration check
 
-- [ ] 5.1 Against a v1 backend (staging or local), run the Android debug app through these steps,
+- [x] 5.1 Against a v1 backend (staging or local), run the Android debug app through these steps,
       and record the results in the last PR:
       1. Register (try a taken email, then a taken username).
       2. Log in.
@@ -125,7 +125,7 @@ Verify each group with:
       6. Wait more than 15 minutes for a token refresh.
       7. Run the reset-password deep link with an expired token.
       8. Trigger the paywall `402`.
-- [ ] 5.2 Run the same smoke test on the iOS simulator (`ARCHS=arm64`). Verify the realtime socket
+- [x] 5.2 Run the same smoke test on the iOS simulator (`ARCHS=arm64`). Verify the realtime socket
       connects to `/api/v1/realtime`.
 
 ### 5.1 results (2026-12-08)
