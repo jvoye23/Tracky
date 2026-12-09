@@ -1,3 +1,7 @@
+> **Superseded.** This describes the pre-v1 API under `/api`, which no longer answers. The current
+> contract is API v1: `tracky-shared-specs/docs/Documentation.md` and the `backend-v1-*.md`
+> migration guides in the same directory. Kept for history.
+
 # Tracky API - Complete Documentation
 
 ## Table of Contents

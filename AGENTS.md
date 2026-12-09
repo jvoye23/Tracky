@@ -24,8 +24,9 @@ When you aggregate durations, count each interval once. Subtask time already rol
 task, so adding task and subtask intervals together counts the same time twice.
 
 This repository is the client only. It talks to the **Tracky API** backend (Spring Boot, Kotlin)
-over REST, plus a WebSocket channel for realtime timer updates. The API contract is documented in
-`Requirements/api/backend_documentation.md`. The backend lives in a separate repository.
+over REST, plus a WebSocket channel for realtime timer updates, all under `/api/v1`. The API
+contract is documented in the `tracky-shared-specs` store, in `docs/Documentation.md` and the
+`docs/backend-v1-*.md` migration guides. The backend lives in a separate repository.
 
 ## Decision rules
 
@@ -140,8 +141,12 @@ decision gets a new ADR that supersedes the old one.
 
 ### API quirks to know
 
-- A missing resource and a resource that isn't yours both return **403**, not 404, almost
-  everywhere. Treat them the same.
+- Every error is an RFC 9457 problem detail (`application/problem+json`). Switch on its stable
+  `code`, never on `detail` or `title`. A bad access token is the one exception: a bare `401` with no
+  body.
+- A missing resource and a resource that isn't yours both return **404** with a resource code
+  (`PROJECT_NOT_FOUND`, `TASK_NOT_FOUND`, ...). The old `/api` returned 403 for the same case. Treat
+  both as one with `isMissingOrForbidden()`.
 - Request DTO field names must match the server exactly. An unknown name is silently ignored and
   defaulted by the server, and the canonical response then overwrites the local value.
 
@@ -167,7 +172,9 @@ decision gets a new ADR that supersedes the old one.
 
 ### Sources of truth
 
-- **Behavior and contract**: `Requirements/api/backend_documentation.md` and the `Requirements/` docs.
+- **Behavior and contract**: `tracky-shared-specs/docs/` (`Documentation.md` and the
+  `backend-v1-*.md` guides), and the `Requirements/` docs for client behavior.
+  `Requirements/api/backend_documentation.md` describes the superseded pre-v1 API.
 - **Design**: the Figma file and `Requirements/DesignRequirements/`. Figma is the reference for
   visuals. When it is missing a state or conflicts with the API, ask (decision rules 2 and 5).
 - **Changes**: OpenSpec. Larger changes go through `openspec/changes/`, and specs live in `openspec/specs/`.

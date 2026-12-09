@@ -1,17 +1,19 @@
 package com.jvcs.tracky.core.data.timer
 
 import com.jvcs.tracky.core.data.networking.API_PREFIX
+import com.jvcs.tracky.core.data.networking.ProblemCode
 import com.jvcs.tracky.core.data.networking.StopActiveTimerRequest
 import com.jvcs.tracky.core.data.networking.constructRoute
+import com.jvcs.tracky.core.data.networking.decodeErrorBody
 import com.jvcs.tracky.core.data.networking.dto.ActiveTimerChangeDto
 import com.jvcs.tracky.core.data.networking.dto.ActiveTimerConflictDto
 import com.jvcs.tracky.core.data.networking.dto.ActiveTimerDto
-import com.jvcs.tracky.core.data.networking.httpStatusToRemoteError
 import com.jvcs.tracky.core.data.networking.mappers.toActiveTimer
 import com.jvcs.tracky.core.data.networking.mappers.toActiveTimerChange
 import com.jvcs.tracky.core.data.networking.mappers.toRejected
 import com.jvcs.tracky.core.data.networking.mappers.toRequest
 import com.jvcs.tracky.core.data.networking.safeResponse
+import com.jvcs.tracky.core.data.networking.toRemoteError
 import com.jvcs.tracky.core.domain.timer.ActiveTimer
 import com.jvcs.tracky.core.domain.timer.ActiveTimerChange
 import com.jvcs.tracky.core.domain.timer.RemoteActiveTimerDataSource
@@ -35,7 +37,7 @@ import kotlin.time.Instant
  *
  * Deliberately does not use the shared `get`/`put`/`post` helpers, because two of this resource's
  * statuses carry meaning those helpers throw away: `204` means "nothing is running", which is an
- * answer rather than an empty body, and `409` carries the timer that *is* running.
+ * answer rather than an empty body, and a `409 TIMER_CONFLICT` carries the timer that *is* running.
  */
 class KtorRemoteActiveTimerDataSource(private val httpClient: HttpClient) : RemoteActiveTimerDataSource {
 
@@ -57,7 +59,7 @@ class KtorRemoteActiveTimerDataSource(private val httpClient: HttpClient) : Remo
             }
 
             else -> {
-                Result.Error(httpStatusToRemoteError(response.status.value))
+                Result.Error(response.toRemoteError())
             }
         }
     }
@@ -102,14 +104,21 @@ class KtorRemoteActiveTimerDataSource(private val httpClient: HttpClient) : Remo
             }
 
             response.status.value == CONFLICT -> {
-                Result.Success(
-                    response.decode<ActiveTimerConflictDto>()?.toRejected()
-                        ?: ActiveTimerChange.Rejected(active = null, serverNow = null),
-                )
+                val conflict = response.decodeErrorBody<ActiveTimerConflictDto>()
+                if (conflict?.code in ID_HELD_ELSEWHERE) {
+                    // Not a lost race: the interval id belongs to another user. v1 answers 409 where
+                    // the old API answered 403, and the caller's missing-or-not-yours handling is
+                    // what applies (tracky-shared-specs/docs/backend-v1-project-api.md §3, Timer).
+                    Result.Error(DataError.Remote.FORBIDDEN)
+                } else {
+                    Result.Success(
+                        conflict?.toRejected() ?: ActiveTimerChange.Rejected(active = null, serverNow = null),
+                    )
+                }
             }
 
             else -> {
-                Result.Error(httpStatusToRemoteError(response.status.value))
+                Result.Error(response.toRemoteError())
             }
         }
     }
@@ -122,5 +131,7 @@ class KtorRemoteActiveTimerDataSource(private val httpClient: HttpClient) : Remo
         const val NO_CONTENT = 204
         const val CONFLICT = 409
         val SUCCESS = 200..299
+        val ID_HELD_ELSEWHERE =
+            setOf(ProblemCode.TASK_INTERVAL_ALREADY_EXISTS, ProblemCode.SUBTASK_INTERVAL_ALREADY_EXISTS)
     }
 }
