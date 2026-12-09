@@ -64,10 +64,10 @@ fun DataError.Remote.isTransient(): Boolean =
  * True when the server is saying "that row is not there for you" — it never existed, it was already
  * deleted, or it belongs to someone else.
  *
- * The API deliberately collapses all three into `403`, so a response never confirms that a stranger's
- * id exists. The single exception is creating a subtask interval, where the `404` branch is only
- * reachable for a task interval the caller already owns and so leaks nothing
- * (Requirements/api/backend_documentation.md).
+ * API v1 answers all three with `404` and a resource code such as `TASK_NOT_FOUND`, so a response
+ * never confirms that a stranger's id exists (tracky-shared-specs/docs/backend-v1-project-api.md §2).
+ * `403` still counts: the devices routes keep it, the old API used it for the same case, and the
+ * timer data source reports an interval id held by another user as `FORBIDDEN`.
  *
  * Sync cannot tell the three apart and does not need to: the local row is authoritative for what
  * happens next either way. A delete is already done, and a write whose parent is missing gets one

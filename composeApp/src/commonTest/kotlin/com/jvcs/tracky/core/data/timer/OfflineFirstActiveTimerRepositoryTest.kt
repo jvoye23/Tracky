@@ -274,6 +274,20 @@ class OfflineFirstActiveTimerRepositoryTest {
         }
 
     @Test
+    fun anIntervalIdHeldByAnotherUserIsQueuedNotTreatedAsALostRace() =
+        runTest {
+            // v1 answers 409 TASK_INTERVAL_ALREADY_EXISTS, which the data source reports as FORBIDDEN:
+            // the missing-or-not-yours path, exactly as the old 403 took. No resync, the row is kept.
+            remote.nextStart = Result.Error(DataError.Remote.FORBIDDEN)
+
+            val result = repository.start(taskInterval())
+
+            assertThat(result is Result.Success).isTrue()
+            assertThat(syncRemote.pulls).isEqualTo(0)
+            assertThat(queue.all().single().entityId).isEqualTo("i1")
+        }
+
+    @Test
     fun aStopNeverBanksADurationOntoTheTask() =
         runTest {
             // The sharpest double-count risk in the feature. The server's task row already carries a

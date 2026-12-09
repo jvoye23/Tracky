@@ -136,13 +136,63 @@ class KtorRemoteActiveTimerDataSourceTest {
             val result =
                 dataSource(
                     HttpStatusCode.Conflict,
-                    """{"code":"TIMER_CONFLICT","message":"not the running timer","active":$activeBody}""",
+                    """{"code":"TIMER_CONFLICT","detail":"not the running timer","active":$activeBody}""",
                 ).stop("c6df0a86-0000-4000-8000-000000000004", Instant.parse("2026-09-21T15:57:00Z"))
 
             check(result is Result.Success<*>)
             val rejected = result.data
             check(rejected is ActiveTimerChange.Rejected)
             assertThat(rejected.active?.intervalId).isEqualTo("9d42d176-0000-4000-8000-000000000001")
+        }
+
+    @Test
+    fun aV1ProblemJsonConflictStillNamesTheRunningTimer() =
+        runTest {
+            // v1 sends application/problem+json, which the client's content negotiation does not
+            // handle. The body must still be read, or every lost race would forget the winner.
+            val engine =
+                MockEngine {
+                    respond(
+                        content =
+                            """{"type":"about:blank","title":"Conflict","status":409,"detail":"lost",""" +
+                                """"instance":"/api/v1/timer/active","code":"TIMER_CONFLICT","active":$activeBody}""",
+                        status = HttpStatusCode.Conflict,
+                        headers = headersOf("Content-Type", "application/problem+json"),
+                    )
+                }
+            val client =
+                HttpClient(engine) { install(ContentNegotiation) { json(Json { ignoreUnknownKeys = true }) } }
+
+            val result = KtorRemoteActiveTimerDataSource(client).start(start)
+
+            check(result is Result.Success<*>)
+            val rejected = result.data
+            check(rejected is ActiveTimerChange.Rejected)
+            assertThat(rejected.active?.intervalId).isEqualTo("9d42d176-0000-4000-8000-000000000001")
+        }
+
+    @Test
+    fun anIntervalIdAnotherUserHoldsIsNotALostRace() =
+        runTest {
+            for (code in listOf("TASK_INTERVAL_ALREADY_EXISTS", "SUBTASK_INTERVAL_ALREADY_EXISTS")) {
+                val result =
+                    dataSource(
+                        HttpStatusCode.Conflict,
+                        """{"type":"about:blank","title":"Conflict","status":409,"detail":"taken",""" +
+                            """"instance":"/api/v1/timer/active","code":"$code"}""",
+                    ).start(start)
+
+                assertThat(result).isEqualTo(Result.Error(DataError.Remote.FORBIDDEN))
+            }
+        }
+
+    @Test
+    fun aConflictWithAnUnknownCodeIsStillARefusal() =
+        runTest {
+            val result = dataSource(HttpStatusCode.Conflict, """{"code":"SOMETHING_NEW","active":null}""").start(start)
+
+            check(result is Result.Success<*>)
+            check(result.data is ActiveTimerChange.Rejected)
         }
 
     @Test

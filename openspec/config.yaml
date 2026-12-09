@@ -11,7 +11,7 @@ context: |
     behavior only. Backend-api logic is out of scope.
     Specs shared by the backend and the mobile clients live in the
     tracky-specs reference. Read it before planning a change, and don't restate it here.
-    The specs in openspec/specs/ cover backend behavior only.
+    The specs in openspec/specs/ cover mobile client behavior only.
 
 rules:
     proposal:
