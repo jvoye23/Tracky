@@ -3,7 +3,7 @@ package com.jvcs.tracky.core.data.networking.dto
 import kotlinx.serialization.Serializable
 
 /**
- * The wire shapes of `/api/timer/active`, verified against the deployed backend rather than read
+ * The wire shapes of `/api/v1/timer/active`, verified against the deployed backend rather than read
  * off the spec (`Requirements/backend-active-timer-api.md`).
  *
  * Unlike the nested project payload, every row here already carries `parentProjectId`, so nothing
@@ -55,7 +55,7 @@ data class ActiveTimerChangeDto(
 )
 
 /**
- * The `409` body.
+ * The `409` body: a `TIMER_CONFLICT` problem detail (tracky-shared-specs/docs/backend-v1-project-api.md §3).
  *
  * It carries the timer that is actually running - or null, when the refusal was "that interval is
  * already closed" - which is what lets a losing device converge without a second round trip.
@@ -63,6 +63,6 @@ data class ActiveTimerChangeDto(
 @Serializable
 data class ActiveTimerConflictDto(
     val code: String? = null,
-    val message: String? = null,
+    val detail: String? = null,
     val active: ActiveTimerDto? = null,
 )

@@ -8,7 +8,7 @@ import kotlinx.serialization.json.Json
 import kotlin.test.Test
 
 /**
- * Guards the wire shapes of `/api/timer/active`.
+ * Guards the wire shapes of `/api/v1/timer/active`.
  *
  * The fixtures were captured from the deployed backend rather than transcribed from
  * `Requirements/backend-active-timer-api.md`, so a drift between the two shows up here.
@@ -111,8 +111,12 @@ class ActiveTimerDtoTest {
             json.decodeFromString<ActiveTimerConflictDto>(
                 """
                 {
+                  "type": "about:blank",
+                  "title": "Conflict",
+                  "status": 409,
+                  "detail": "Interval a7b5f4f2 is not the timer that is running",
+                  "instance": "/api/v1/timer/active/stop",
                   "code": "TIMER_CONFLICT",
-                  "message": "Interval a7b5f4f2 is not the timer that is running",
                   "active": {
                     "intervalId": "d8bc4ae2-0000-4000-8000-000000000009",
                     "kind": "task",
@@ -134,7 +138,7 @@ class ActiveTimerDtoTest {
         // The other 409. Nothing is running, and the interval must never be resurrected.
         val dto =
             json.decodeFromString<ActiveTimerConflictDto>(
-                """{"code":"TIMER_CONFLICT","message":"already closed","active":null}""",
+                """{"code":"TIMER_CONFLICT","detail":"already closed","active":null}""",
             )
 
         assertThat(dto.active).isNull()
