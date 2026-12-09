@@ -518,11 +518,6 @@ class FakeLocalTaskDataSource(private val db: FakeDb = FakeDb()) : LocalTaskData
         return Result.Success(Unit)
     }
 
-    override suspend fun updateTaskDuration(taskId: String, newDurationMillis: Long): EmptyResult<DataError.Local> {
-        tasks[taskId]?.let { tasks[taskId] = it.copy(durationMillis = newDurationMillis) }
-        return Result.Success(Unit)
-    }
-
     override suspend fun updateTaskTitle(taskId: String, title: String): EmptyResult<DataError.Local> {
         tasks[taskId]?.let { tasks[taskId] = it.copy(title = title) }
         return Result.Success(Unit)

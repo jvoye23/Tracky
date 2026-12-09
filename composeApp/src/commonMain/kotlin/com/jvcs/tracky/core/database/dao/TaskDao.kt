@@ -22,9 +22,6 @@ interface TaskDao {
     @Query("DELETE FROM project_tasks WHERE projectTaskId = :projectTaskId")
     suspend fun deleteProjectTask(projectTaskId: String)
 
-    @Query("UPDATE project_tasks SET durationMillis = :newDurationMillis WHERE projectTaskId = :taskId")
-    suspend fun updateTaskDuration(taskId: String, newDurationMillis: Long)
-
     @Transaction
     @Query("SELECT * FROM project_tasks WHERE projectTaskId = :taskId")
     fun getTaskWithIntervalsById(taskId: String): Flow<TaskWithIntervals?>

@@ -20,8 +20,6 @@ interface LocalTaskDataSource {
 
     suspend fun deleteProjectTask(taskId: String): EmptyResult<DataError.Local>
 
-    suspend fun updateTaskDuration(taskId: String, newDurationMillis: Long): EmptyResult<DataError.Local>
-
     suspend fun updateTaskTitle(taskId: String, title: String): EmptyResult<DataError.Local>
 
     /** The tasks of one project and their current indices, for diffing a reorder. */

@@ -11,8 +11,6 @@ interface ProjectTaskRepository {
 
     suspend fun deleteProjectTask(projectId: String, taskId: String): EmptyResult<DataError>
 
-    suspend fun updateProjectTaskDuration(taskId: String, newDurationMillis: Long): EmptyResult<DataError>
-
     suspend fun updateProjectTaskTitle(taskId: String, title: String): EmptyResult<DataError>
 
     suspend fun updateProjectTaskText(

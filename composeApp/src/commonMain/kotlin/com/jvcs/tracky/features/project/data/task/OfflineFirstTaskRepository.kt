@@ -162,11 +162,6 @@ class OfflineFirstTaskRepository(
         }
     }
 
-    // Purely local: the duration is recomputed from the intervals the server already has, so there
-    // is nothing to push for it.
-    override suspend fun updateProjectTaskDuration(taskId: String, newDurationMillis: Long): EmptyResult<DataError> =
-        localTaskDataSource.updateTaskDuration(taskId, newDurationMillis).asEmptyDataResult()
-
     // Title edits must reach the server too. Route through the offline-first upsert so the change
     // is pushed remotely (and queued for sync when offline) instead of staying local-only.
     override suspend fun updateProjectTaskTitle(taskId: String, title: String): EmptyResult<DataError> {

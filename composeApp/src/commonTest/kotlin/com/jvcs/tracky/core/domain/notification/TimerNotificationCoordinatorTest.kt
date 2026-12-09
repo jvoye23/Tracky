@@ -313,8 +313,6 @@ internal class TimerNotificationCoordinatorTest {
 
         override suspend fun deleteProjectTask(projectId: String, taskId: String) = Result.Success(Unit)
 
-        override suspend fun updateProjectTaskDuration(taskId: String, newDurationMillis: Long) = Result.Success(Unit)
-
         override suspend fun updateProjectTaskTitle(taskId: String, title: String) = Result.Success(Unit)
 
         override suspend fun updateProjectTaskText(
