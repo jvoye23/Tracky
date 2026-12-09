@@ -518,11 +518,6 @@ class FakeLocalTaskDataSource(private val db: FakeDb = FakeDb()) : LocalTaskData
         return Result.Success(Unit)
     }
 
-    override suspend fun updateTaskDuration(taskId: String, newDurationMillis: Long): EmptyResult<DataError.Local> {
-        tasks[taskId]?.let { tasks[taskId] = it.copy(durationMillis = newDurationMillis) }
-        return Result.Success(Unit)
-    }
-
     override suspend fun updateTaskTitle(taskId: String, title: String): EmptyResult<DataError.Local> {
         tasks[taskId]?.let { tasks[taskId] = it.copy(title = title) }
         return Result.Success(Unit)
@@ -566,11 +561,14 @@ class FakeLocalTaskDataSource(private val db: FakeDb = FakeDb()) : LocalTaskData
                 durationMillis = (clock - open.startDateTimeUtc).inWholeMilliseconds,
             )
         intervals[closed.intervalId] = closed
-        // Banks it onto the task, exactly as ProjectDao.addTaskDuration does. Without this the
-        // fake cannot show a double count, and the guard that prevents one would look tested
-        // when it is not.
-        tasks[taskId]?.let {
-            tasks[taskId] = it.copy(durationMillis = (it.durationMillis ?: 0L) + closed.durationMillis)
+        // Recomputes the task's total from its closed intervals, as TaskDao.recomputeTaskDuration
+        // does. Without this the fake could not show a banked stop at all.
+        tasks[taskId]?.let { task ->
+            val banked =
+                intervals.values
+                    .filter { it.parentTaskId == taskId && it.endDateTimeUtc != null }
+                    .sumOf { it.durationMillis }
+            tasks[taskId] = task.copy(durationMillis = banked)
         }
         return Result.Success(closed)
     }

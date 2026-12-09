@@ -440,9 +440,6 @@ internal class FakeEditTextTaskRepository(private val task: ProjectTask) : Proje
     override suspend fun deleteProjectTask(projectId: String, taskId: String): EmptyResult<DataError> =
         Result.Success(Unit)
 
-    override suspend fun updateProjectTaskDuration(taskId: String, newDurationMillis: Long): EmptyResult<DataError> =
-        Result.Success(Unit)
-
     override suspend fun updateProjectTaskTitle(taskId: String, title: String): EmptyResult<DataError> =
         Result.Success(Unit)
 

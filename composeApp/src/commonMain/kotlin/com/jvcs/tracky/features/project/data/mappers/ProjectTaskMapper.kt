@@ -7,6 +7,7 @@ import com.jvcs.tracky.core.data.networking.UpdateProjectTaskRequest
 import com.jvcs.tracky.core.database.entity.ProjectTaskEntity
 import com.jvcs.tracky.core.database.relation.TaskWithIntervals
 import com.jvcs.tracky.core.database.relation.TaskWithSubTasks
+import com.jvcs.tracky.features.project.domain.interval.closedDurationMillis
 import com.jvcs.tracky.features.project.domain.models.ProjectTask
 import com.jvcs.tracky.features.project.domain.task.sortedBySubTaskOrder
 import kotlin.time.ExperimentalTime
@@ -27,21 +28,24 @@ fun ProjectTaskEntity.toProjectTask(): ProjectTask =
         sortIndex = sortIndex,
     )
 
-fun TaskWithIntervals.toProjectTask(): ProjectTask =
-    ProjectTask(
+fun TaskWithIntervals.toProjectTask(): ProjectTask {
+    val taskIntervals = intervals.map { it.toTaskInterval() }
+    return ProjectTask(
         projectTaskId = task.projectTaskId,
         title = task.title,
         description = task.description,
-        durationMillis = task.durationMillis,
+        // Derived, not the row column: see closedDurationMillis.
+        durationMillis = taskIntervals.closedDurationMillis(),
         startDateTimeUtc = Instant.fromEpochMilliseconds(task.startDateTimeEpochMs),
         endDateTimeUtc = task.endDateTimeEpochMs?.let(Instant::fromEpochMilliseconds),
         isFinished = task.isFinished,
         parentProjectId = task.parentProjectId,
         isTimerRunning = task.isTimerRunning,
-        intervals = intervals.map { it.toTaskInterval() },
+        intervals = taskIntervals,
         ownUpdatedAt = task.updatedAtEpochMs?.let(Instant::fromEpochMilliseconds),
         sortIndex = task.sortIndex,
     )
+}
 
 fun ProjectTask.toProjectTaskEntity(): ProjectTaskEntity =
     ProjectTaskEntity(
@@ -84,19 +88,22 @@ fun ProjectTask.toUpdateProjectTaskRequest(): UpdateProjectTaskRequest =
     )
 
 /** The task's whole subtree: its own intervals plus its subtasks, each with theirs. */
-fun TaskWithSubTasks.toProjectTask(): ProjectTask =
-    ProjectTask(
+fun TaskWithSubTasks.toProjectTask(): ProjectTask {
+    val taskIntervals = intervals.map { it.toTaskInterval() }
+    return ProjectTask(
         projectTaskId = task.projectTaskId,
         title = task.title,
         description = task.description,
-        durationMillis = task.durationMillis,
+        // Derived, not the row column: see closedDurationMillis.
+        durationMillis = taskIntervals.closedDurationMillis(),
         startDateTimeUtc = Instant.fromEpochMilliseconds(task.startDateTimeEpochMs),
         endDateTimeUtc = task.endDateTimeEpochMs?.let(Instant::fromEpochMilliseconds),
         isFinished = task.isFinished,
         parentProjectId = task.parentProjectId,
         isTimerRunning = task.isTimerRunning,
-        intervals = intervals.map { it.toTaskInterval() },
+        intervals = taskIntervals,
         ownUpdatedAt = task.updatedAtEpochMs?.let(Instant::fromEpochMilliseconds),
         subTasks = subTasks.map { it.toProjectSubTask() }.sortedBySubTaskOrder(),
         sortIndex = task.sortIndex,
     )
+}

@@ -107,7 +107,27 @@ class SubTaskMapperTest {
 
         val mapped = relation.toProjectSubTask()
 
-        assertThat(mapped).isEqualTo(subTask(intervals = listOf(interval("si1"), interval("si2"))))
+        // The duration is the closed intervals' sum, not the row's 5000.
+        assertThat(
+            mapped,
+        ).isEqualTo(subTask(durationMillis = 400L, intervals = listOf(interval("si1"), interval("si2"))))
+    }
+
+    /** The drift seen on a device: an 81 s interval never reached the stored total. */
+    @Test
+    fun aRelationReadsItsDurationFromTheClosedIntervalsNotTheDriftedColumn() {
+        val relation =
+            SubTaskWithIntervals(
+                subTask = subTask(durationMillis = 981_000L).toProjectSubTaskEntity(),
+                intervals =
+                    listOf(
+                        interval("si1").copy(durationMillis = 982_000L),
+                        interval("si2").copy(durationMillis = 81_000L),
+                        interval("si3", endDateTimeUtc = null).copy(durationMillis = 7_000L),
+                    ).map { it.toSubTaskIntervalEntity() },
+            )
+
+        assertThat(relation.toProjectSubTask().durationMillis).isEqualTo(1_063_000L)
     }
 
     /** A subtask interval carries no stamp of its own, so the task rolls up to the subtask's. */

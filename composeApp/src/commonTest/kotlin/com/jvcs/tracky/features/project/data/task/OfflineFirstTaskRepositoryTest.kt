@@ -385,9 +385,8 @@ internal class OfflineFirstTaskRepositoryTest {
     @Test
     fun stopProjectTask_neverBanksTheDuration_whenAnotherDeviceStartedTheTimer() =
         runBlocking<Unit> {
-            // The sharpest double-count risk in the feature. stopTask is what calls addTaskDuration,
-            // and the server's task row already carries a foreign timer's time — running it here too
-            // would charge the user twice for the same minutes.
+            // stopTask is what closes the interval and banks it locally; for a foreign timer the
+            // server's echo does that, at the instant the server recorded.
             val f = fixture()
             f.taskRepository.upsertProjectTask(task("t1"))
             f.taskRepository.startProjectTask("t1")

@@ -528,4 +528,49 @@ class ServerTreeWriterPullMergeTest {
 
             assertThat(db.subTaskIntervalDao.getSubTaskIntervalById("local-only")).isNotNull()
         }
+
+    // ---- The cached total (ADR 0006) --------------------------------------------------------
+
+    @Test
+    fun aServerTaskRowWithAStaleTotalThatWinsLastWriteWins_endsAtTheIntervalSum() =
+        runBlocking {
+            seedTask()
+            db.taskIntervalDao.upsertTaskInterval(intervalEntity("i1", "t1", end = 60_000))
+
+            writer.upsertServerTree(
+                projects = emptyList(),
+                // Newer than the local row, so it wins, but its total never banked i1.
+                tasks = listOf(taskEntity("t1", "p1", "from server", updatedAt = 100).copy(durationMillis = 10_000)),
+                intervals = emptyList(),
+            )
+
+            val task = db.taskDao.getTaskById("t1")!!
+            assertThat(task.title).isEqualTo("from server")
+            assertThat(task.durationMillis).isEqualTo(60_000L)
+        }
+
+    @Test
+    fun aClosedIntervalArrivingByPull_isBankedOnTaskAndSubTask() =
+        runBlocking {
+            seedTask()
+            db.subTaskDao.upsertProjectSubTask(subTaskEntity("s1", "t1", "seeded", updatedAt = 0))
+            db.taskIntervalDao.upsertTaskInterval(intervalEntity("i1", "t1", end = null))
+            db.subTaskIntervalDao.upsertSubTaskInterval(
+                SubTaskIntervalEntity("si1", "s1", "i1", "p1", 0, null, 0),
+            )
+
+            // Another device stopped the timer: the server sends both intervals closed.
+            writer.upsertServerTree(
+                projects = emptyList(),
+                tasks = emptyList(),
+                intervals = listOf(intervalEntity("i1", "t1", end = 81_000)),
+                subTaskIntervals = listOf(SubTaskIntervalEntity("si1", "s1", "i1", "p1", 0, 81_000, 81_000)),
+            )
+
+            assertThat(db.taskDao.getTaskById("t1")!!.durationMillis).isEqualTo(81_000L)
+            assertThat(db.subTaskDao.getSubTaskById("s1")!!.durationMillis).isEqualTo(81_000L)
+            // Derived, so not an edit: the stamps stay where they were.
+            assertThat(db.taskDao.getTaskById("t1")!!.updatedAtEpochMs).isEqualTo(0L)
+            assertThat(db.subTaskDao.getSubTaskById("s1")!!.updatedAtEpochMs).isEqualTo(0L)
+        }
 }

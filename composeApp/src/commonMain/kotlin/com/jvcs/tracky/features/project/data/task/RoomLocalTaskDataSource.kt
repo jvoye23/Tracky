@@ -70,11 +70,6 @@ class RoomLocalTaskDataSource(
             taskDao.deleteProjectTask(taskId)
         }
 
-    override suspend fun updateTaskDuration(taskId: String, newDurationMillis: Long): EmptyResult<DataError.Local> =
-        write {
-            taskDao.updateTaskDuration(taskId, newDurationMillis)
-        }
-
     override suspend fun getTaskSortIndices(projectId: String): Result<Map<String, Long?>, DataError.Local> =
         read {
             sortOrderDao.getTaskSortIndices(projectId).associate { it.projectTaskId to it.sortIndex }

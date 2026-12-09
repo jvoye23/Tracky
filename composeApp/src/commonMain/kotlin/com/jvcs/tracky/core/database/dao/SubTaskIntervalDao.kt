@@ -19,6 +19,10 @@ interface SubTaskIntervalDao {
     @Query("DELETE FROM sub_task_intervals WHERE subTaskIntervalId = :subTaskIntervalId")
     suspend fun deleteSubTaskInterval(subTaskIntervalId: String)
 
+    // Deleting a task interval cascades to these rows, so their subtasks' totals change with it.
+    @Query("SELECT DISTINCT parentSubTaskId FROM sub_task_intervals WHERE parentTaskIntervalId IN (:taskIntervalIds)")
+    suspend fun getSubTaskIdsUnderTaskIntervals(taskIntervalIds: List<String>): List<String>
+
     // The open-interval lookup the timer needs, mirroring getOpenIntervalBySessionId. At most one
     // row can come back: a subtask has one timer, and closing it stamps endDateTimeEpochMs.
     @Query(
