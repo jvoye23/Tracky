@@ -21,6 +21,14 @@ class HttpStatusToRemoteErrorTest {
     }
 
     @Test
+    fun theProblemCodeErrorsAreTerminal() {
+        // A taken email or an expired link answers the same way every time: never re-send it.
+        assertThat(DataError.Remote.EMAIL_ALREADY_IN_USE.isTransient()).isFalse()
+        assertThat(DataError.Remote.USERNAME_ALREADY_IN_USE.isTransient()).isFalse()
+        assertThat(DataError.Remote.LINK_TOKEN_INVALID.isTransient()).isFalse()
+    }
+
+    @Test
     fun paymentRequiredIsTerminalPerTheBackendContract() {
         assertThat(DataError.Remote.PAYMENT_REQUIRED.isTransient()).isFalse()
     }

@@ -65,7 +65,7 @@ suspend inline fun <reified T> responseToResult(response: HttpResponse): Result<
         }
 
         else -> {
-            Result.Error(httpStatusToRemoteError(response.status.value))
+            Result.Error(response.toRemoteError())
         }
     }
 
@@ -73,7 +73,7 @@ suspend inline fun <reified T> responseToResult(response: HttpResponse): Result<
  * The status-code half of [responseToResult], split out so a caller that needs the *body* of a
  * non-2xx response can reuse the mapping instead of restating it.
  *
- * `/api/timer/active` is the case: a `409` there is a domain answer carrying the timer that is
+ * `/api/v1/timer/active` is the case: a `409` there is a domain answer carrying the timer that is
  * actually running, not an opaque failure.
  */
 fun httpStatusToRemoteError(status: Int): DataError.Remote =

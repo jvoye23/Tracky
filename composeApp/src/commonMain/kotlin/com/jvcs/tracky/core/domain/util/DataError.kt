@@ -18,6 +18,15 @@ sealed interface DataError : Error {
         SERIALIZATION,
         BAD_REQUEST,
         NOT_FOUND,
+
+        /** 409 `EMAIL_ALREADY_IN_USE` at registration. */
+        EMAIL_ALREADY_IN_USE,
+
+        /** 409 `USERNAME_ALREADY_IN_USE` at registration. */
+        USERNAME_ALREADY_IN_USE,
+
+        /** 400: an emailed verification or reset link that is unknown, already used or expired. */
+        LINK_TOKEN_INVALID,
         UNKNOWN,
     }
 
