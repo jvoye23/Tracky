@@ -27,12 +27,16 @@ import com.jvcs.tracky.core.domain.sync.FakeSyncCursorStore
 import com.jvcs.tracky.core.domain.sync.testDeltaSyncApplier
 import com.jvcs.tracky.core.domain.util.DataError
 import com.jvcs.tracky.core.domain.util.EmptyResult
+import com.jvcs.tracky.core.domain.util.FakeRunningTimerRepository
 import com.jvcs.tracky.core.domain.util.FakeTimeProvider
 import com.jvcs.tracky.core.domain.util.Result
+import com.jvcs.tracky.core.domain.util.TimeManager
+import com.jvcs.tracky.core.domain.util.runningTimer
 import com.jvcs.tracky.core.domain.util.testTimeManager
 import com.jvcs.tracky.designsystem.util.UiText
 import com.jvcs.tracky.features.onboarding.domain.FakeOnboardingStatusStore
 import com.jvcs.tracky.features.project.domain.models.Project
+import com.jvcs.tracky.features.project.domain.models.ProjectSubTask
 import com.jvcs.tracky.features.project.domain.models.ProjectTask
 import com.jvcs.tracky.features.project.domain.project.FakeFirstProjectStore
 import com.jvcs.tracky.features.project.domain.project.FirstProjectCreatedTracker
@@ -49,6 +53,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -109,12 +114,13 @@ class ProjectOverviewViewModelTest {
         entitlementService: FakeEntitlementService = FakeEntitlementService(),
         deltaSyncApplier: DeltaSyncApplier = testDeltaSyncApplier(),
         proStatusProvider: FakeProStatusProvider = FakeProStatusProvider(),
+        timeManager: TimeManager = testTimeManager(),
     ): ProjectOverviewViewModel =
         ProjectOverviewViewModel(
             cloudSyncGate = FakeCloudSyncGate(),
             projectRepository = repository,
             projectOrganizationRepository = repository,
-            timeManager = testTimeManager(),
+            timeManager = timeManager,
             timeProvider = FakeTimeProvider(),
             sessionStorage = sessionStorage,
             authService = authService,
@@ -158,9 +164,15 @@ class ProjectOverviewViewModelTest {
         sessionStorage: FakeSessionStorage = FakeSessionStorage(authInfo()),
         authService: FakeAuthService = FakeAuthService(),
         proStatusProvider: FakeProStatusProvider = FakeProStatusProvider(),
+        timeManager: TimeManager = testTimeManager(),
     ): ProjectOverviewViewModel =
-        createViewModel(repository, sessionStorage, authService, proStatusProvider = proStatusProvider)
-            .also { startCollectingState(it) }
+        createViewModel(
+            repository,
+            sessionStorage,
+            authService,
+            proStatusProvider = proStatusProvider,
+            timeManager = timeManager,
+        ).also { startCollectingState(it) }
 
     /** The state is a `stateIn` flow, so let the dispatcher deliver pending updates before reading it. */
     private fun TestScope.stateOf(viewModel: ProjectOverviewViewModel): ProjectOverviewState {
@@ -216,6 +228,59 @@ class ProjectOverviewViewModelTest {
         parentProjectId = parentProjectId,
         isTimerRunning = false,
         ownUpdatedAt = ownUpdatedAt,
+    )
+
+    /**
+     * Regression: a timed subtask is keyed in TimeManager by its own id, and the overview used to
+     * match the running timer against task ids only, on tasks loaded without their subtasks — so
+     * the project total stood still for as long as a subtask ran.
+     */
+    @Test
+    fun aRunningSubTask_ticksTheProjectTotal() =
+        runTest(dispatcher) {
+            val timeProvider = FakeTimeProvider()
+            val timers = FakeRunningTimerRepository()
+            val timeManager = testTimeManager(repository = timers, timeProvider = timeProvider)
+            val tracked =
+                project("p1").copy(
+                    projectTasks =
+                        listOf(
+                            task("t1", parentProjectId = "p1", ownUpdatedAt = Instant.fromEpochMilliseconds(0))
+                                .copy(subTasks = listOf(subTask("s1", parentTaskId = "t1", durationMillis = 10_000L))),
+                        ),
+                )
+            val viewModel = viewModelWith(FakeProjectRepository(listOf(tracked)), timeManager = timeManager)
+            timers.startTimer(runningTimer(taskId = "t1", subTaskId = "s1", bankedDuration = 10.seconds))
+            runCurrent()
+            val before =
+                viewModel.state.value.projects
+                    .single()
+                    .totalProjectDurationMillis
+
+            timeProvider.now += 5.seconds
+            advanceTimeBy(5.seconds)
+            runCurrent()
+
+            assertThat(before).isEqualTo(10_000L)
+            assertThat(
+                viewModel.state.value.projects
+                    .single()
+                    .totalProjectDurationMillis,
+            ).isEqualTo(15_000L)
+        }
+
+    private fun subTask(
+        id: String,
+        parentTaskId: String,
+        durationMillis: Long,
+    ) = ProjectSubTask(
+        projectSubTaskId = id,
+        parentProjectTaskId = parentTaskId,
+        parentProjectId = "p1",
+        title = "title-$id",
+        durationMillis = durationMillis,
+        isTimerRunning = false,
+        startDateTimeUtc = Instant.fromEpochMilliseconds(0),
     )
 
     @Test

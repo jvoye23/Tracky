@@ -12,6 +12,7 @@ import com.jvcs.tracky.core.database.relation.TaskWithSubTasks
 import com.jvcs.tracky.features.project.domain.interval.lastTrackedEnd
 import com.jvcs.tracky.features.project.domain.models.Project
 import com.jvcs.tracky.features.project.domain.task.sortedByTaskOrder
+import kotlin.jvm.JvmName
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
 
@@ -75,6 +76,17 @@ fun ProjectWithTasksEntity.toProject(): Project =
  * graph carries no intervals, so this is where those projects get [Project.lastTrackedEndUtc].
  */
 fun List<ProjectWithTasksEntity>.toProjects(lastTracked: List<ProjectLastTrackedEntity>): List<Project> {
+    val endByProjectId = lastTracked.associate { it.projectId to it.lastTrackedEndEpochMs }
+    return map { entity ->
+        entity.toProject().copy(
+            lastTrackedEndUtc = endByProjectId[entity.project.projectId]?.let(Instant::fromEpochMilliseconds),
+        )
+    }
+}
+
+/** The tree counterpart of the list overload above, for the overview's tree read. */
+@JvmName("treesToProjects")
+fun List<ProjectWithTaskTreeEntity>.toProjects(lastTracked: List<ProjectLastTrackedEntity>): List<Project> {
     val endByProjectId = lastTracked.associate { it.projectId to it.lastTrackedEndEpochMs }
     return map { entity ->
         entity.toProject().copy(

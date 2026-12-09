@@ -3,6 +3,10 @@ package com.jvcs.tracky.features.project.data.project
 import assertk.assertThat
 import assertk.assertions.isEqualTo
 import assertk.assertions.isNull
+import com.jvcs.tracky.core.database.entity.ProjectSubTaskEntity
+import com.jvcs.tracky.core.database.entity.ProjectTaskEntity
+import com.jvcs.tracky.core.database.entity.SubTaskIntervalEntity
+import com.jvcs.tracky.core.database.entity.TaskIntervalEntity
 import com.jvcs.tracky.core.database.inMemoryTrackyDatabase
 import com.jvcs.tracky.core.domain.util.Result
 import com.jvcs.tracky.core.domain.util.map
@@ -40,6 +44,74 @@ internal class RoomLocalProjectDataSourceTest {
             assertThat(projects.observeProjectWithTaskTreeById("p1").first()?.projectId).isEqualTo("p1")
             assertThat(projects.getProjects().first().map { it.projectId }).isEqualTo(listOf("p1"))
             assertThat(projects.getActiveProjects().first().map { it.projectId }).isEqualTo(listOf("p1"))
+        }
+
+    /** The overview reads the active list; it needs the tree under each task to tick subtasks. */
+    @Test
+    fun activeProjectsArriveWithTheirSubTasksAndIntervals() =
+        runBlocking {
+            store(project("p1"))
+            db.taskDao.upsertProjectTask(
+                ProjectTaskEntity(
+                    projectTaskId = "t1",
+                    parentProjectId = "p1",
+                    title = "t1",
+                    description = null,
+                    durationMillis = 0L,
+                    startDateTimeEpochMs = 0L,
+                    endDateTimeEpochMs = null,
+                    isFinished = false,
+                    isTimerRunning = false,
+                ),
+            )
+            db.taskIntervalDao.upsertTaskInterval(
+                TaskIntervalEntity(
+                    intervalId = "i1",
+                    parentTaskId = "t1",
+                    parentProjectId = "p1",
+                    startDateTimeEpochMs = 0L,
+                    endDateTimeEpochMs = 1_000L,
+                    durationMillis = 1_000L,
+                ),
+            )
+            db.subTaskDao.upsertProjectSubTask(
+                ProjectSubTaskEntity(
+                    projectSubTaskId = "s1",
+                    parentProjectTaskId = "t1",
+                    parentProjectId = "p1",
+                    title = "s1",
+                    description = null,
+                    durationMillis = 0L,
+                    isTimerRunning = false,
+                    startDateTimeEpochMs = 0L,
+                    endDateTimeEpochMs = null,
+                    isFinished = false,
+                ),
+            )
+            db.subTaskIntervalDao.upsertSubTaskInterval(
+                SubTaskIntervalEntity(
+                    subTaskIntervalId = "si1",
+                    parentSubTaskId = "s1",
+                    parentTaskIntervalId = "i1",
+                    parentProjectId = "p1",
+                    startDateTimeEpochMs = 0L,
+                    endDateTimeEpochMs = 1_000L,
+                    durationMillis = 1_000L,
+                ),
+            )
+
+            val task =
+                projects
+                    .getActiveProjects()
+                    .first()
+                    .single()
+                    .projectTasks!!
+                    .single()
+
+            assertThat(task.intervals.map { it.intervalId }).isEqualTo(listOf("i1"))
+            val subTask = task.subTasks!!.single()
+            assertThat(subTask.projectSubTaskId).isEqualTo("s1")
+            assertThat(subTask.subTaskIntervals.map { it.subTaskIntervalId }).isEqualTo(listOf("si1"))
         }
 
     @Test

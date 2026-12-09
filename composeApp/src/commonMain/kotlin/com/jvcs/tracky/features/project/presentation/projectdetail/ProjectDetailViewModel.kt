@@ -32,6 +32,7 @@ import com.jvcs.tracky.features.project.presentation.mappers.toProjectUi
 import com.jvcs.tracky.features.project.presentation.models.PerDayStripUi
 import com.jvcs.tracky.features.project.presentation.models.ProjectSubTaskUi
 import com.jvcs.tracky.features.project.presentation.models.ProjectTaskUi
+import com.jvcs.tracky.features.project.presentation.models.withTimerStates
 import com.jvcs.tracky.features.project.presentation.util.toUiText
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.channels.Channel
@@ -305,61 +306,11 @@ class ProjectDetailViewModel(
         _state.update { currentState ->
             val currentProject = currentState.project ?: return@update currentState
 
-            // Efficiently update only the sessions that are running
-            val updatedTasks =
-                currentProject.projectTasks?.map { task ->
-                    val timerState = activeTimersMap[task.projectTaskId]
-
-                    // Subtasks are keyed into the same map by their own id, so they get the same
-                    // live-value / keep-static-value treatment as their parent.
-                    val updatedSubTasks =
-                        task.subTasks.map { subTask ->
-                            val subTaskTimerState = activeTimersMap[subTask.projectSubTaskId]
-                            if (subTaskTimerState != null && subTaskTimerState.isRunning) {
-                                subTask.copy(
-                                    durationMillis = subTaskTimerState.totalDuration.inWholeMilliseconds,
-                                    isTimerRunning = true,
-                                    isForeign = subTaskTimerState.isForeign,
-                                )
-                            } else {
-                                subTask.copy(isTimerRunning = false, isForeign = false)
-                            }
-                        }
-
-                    // A task with subtasks is timed only through them: it runs while any of them runs,
-                    // and its displayed duration is their sum (ProjectTaskUi.displayDuration), so it
-                    // deliberately gets no TimeManager entry of its own — one would double-count.
-                    if (task.subTasks.isNotEmpty()) {
-                        task.copy(
-                            isTimerRunning = updatedSubTasks.any { it.isTimerRunning },
-                            // A task timed through its subtasks inherits their provenance.
-                            isForeign = updatedSubTasks.any { it.isTimerRunning && it.isForeign },
-                            subTasks = updatedSubTasks,
-                        )
-                    } else if (timerState != null && timerState.isRunning) {
-                        // CASE: Running - Use the live value
-                        task.copy(
-                            durationMillis = timerState.totalDuration.inWholeMilliseconds,
-                            isTimerRunning = timerState.isRunning,
-                            isForeign = timerState.isForeign,
-                            subTasks = updatedSubTasks,
-                        )
-                    } else {
-                        // CASE: Not Running - Keep static DB value
-                        // This prevents "flickering" back to 0s if the timer stops
-                        task.copy(
-                            isTimerRunning = false,
-                            isForeign = false,
-                            subTasks = updatedSubTasks,
-                        )
-                    }
-                }
-
             // At most one timer runs per user, so the project's provenance is whichever entry in
             // the map is running -- there is never more than one to disagree with.
             val live = activeTimersMap.values.firstOrNull { it.isRunning }
             currentState.copy(
-                project = currentProject.copy(projectTasks = updatedTasks),
+                project = currentProject.withTimerStates(activeTimersMap),
                 isRunningTimerForeign = live?.isForeign == true,
                 isRunningTimerStale = live?.isStale == true,
             )

@@ -16,9 +16,13 @@ interface ProjectTreeDao {
     @Query("SELECT * FROM projects")
     fun getProjectsWithTasks(): Flow<List<ProjectWithTasksEntity>>
 
+    /**
+     * The overview read: active projects with each task's intervals and subtasks, so a running
+     * subtask can tick its task's and project's totals there as it does on the detail screen.
+     */
     @Transaction
     @Query("SELECT * FROM projects WHERE isArchived = 0 AND isFinished = 0 AND trashedAtEpochMs IS NULL")
-    fun getActiveProjectsWithTasks(): Flow<List<ProjectWithTasksEntity>>
+    fun getActiveProjectsWithTaskTree(): Flow<List<ProjectWithTaskTreeEntity>>
 
     @Query("SELECT * FROM projects WHERE isArchived = 1 AND trashedAtEpochMs IS NULL ORDER BY projectId ASC")
     fun getArchivedProjectsWithTasks(): Flow<List<ProjectWithTasksEntity>>
